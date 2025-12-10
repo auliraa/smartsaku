@@ -1,7 +1,12 @@
 package com.example.smartsaku.ui.screens
 
+import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.smartsaku.BuildConfig
+import com.example.smartsaku.data.ai.AIService
+import com.example.smartsaku.data.ai.OpenAIService
+import com.example.smartsaku.data.ocr.OCRService
 import com.example.smartsaku.data.repository.ExpenseRepository
 import com.example.smartsaku.domain.model.Expense
 import com.example.smartsaku.domain.model.Message
@@ -15,7 +20,9 @@ import java.util.Locale
 import java.util.UUID
 
 class ChatViewModel(
-    private val expenseRepository: ExpenseRepository = ExpenseRepository()
+    private val expenseRepository: ExpenseRepository = ExpenseRepository(),
+    private val aiService: AIService = OpenAIService(BuildConfig.OPENAI_API_KEY),
+    private val ocrService: OCRService = OCRService()
 ) : ViewModel() {
     private val _messages = MutableStateFlow<List<Message>>(emptyList())
     val messages: StateFlow<List<Message>> = _messages.asStateFlow()
@@ -25,6 +32,12 @@ class ChatViewModel(
 
     private val _expenses = MutableStateFlow<List<Expense>>(emptyList())
     val expenses: StateFlow<List<Expense>> = _expenses.asStateFlow()
+
+    private val _scannedText = MutableStateFlow<String?>(null)
+    val scannedText: StateFlow<String?> = _scannedText.asStateFlow()
+
+    private val _isProcessingOCR = MutableStateFlow(false)
+    val isProcessingOCR: StateFlow<Boolean> = _isProcessingOCR.asStateFlow()
 
     init {
         sendWelcomeMessage()
@@ -65,7 +78,10 @@ class ChatViewModel(
             _isTyping.value = true
             delay(800)
 
-            val expense = parseExpense(text)
+            // Try AI parsing first, fallback to rule-based parsing
+            val expense = parseExpenseWithAI(text) ?: parseExpenseRuleBased(text)
+            val totalExpenses = _expenses.value.sumOf { it.amount }
+
             val responseText = if (expense != null) {
                 // Save to Supabase
                 val result = expenseRepository.createExpense(expense)
@@ -74,13 +90,19 @@ class ChatViewModel(
                 }
 
                 result.fold(
-                    onSuccess = { generateSuccessResponse(expense) },
+                    onSuccess = {
+                        // Try to generate AI response, fallback to simple response
+                        generateAIResponse(expense, text, totalExpenses + expense.amount)
+                            ?: generateSuccessResponse(expense)
+                    },
                     onFailure = {
                         "Gagal menyimpan pengeluaran: ${it.message}\n\nPastikan Anda sudah login."
                     }
                 )
             } else {
-                "Maaf, saya tidak bisa mengenali pengeluaran dari pesan Anda. Coba ketik dengan format:\n\n<deskripsi> <nominal>\n\nContoh: beli nasi goreng 15000"
+                // Generate AI response for unrecognized input
+                generateAIResponse(null, text, totalExpenses)
+                    ?: "Maaf, saya tidak bisa mengenali pengeluaran dari pesan Anda. Coba ketik dengan format:\n\n<deskripsi> <nominal>\n\nContoh: beli nasi goreng 15000"
             }
 
             val aiMessage = Message(
@@ -94,7 +116,25 @@ class ChatViewModel(
         }
     }
 
-    private fun parseExpense(text: String): Expense? {
+    private suspend fun parseExpenseWithAI(text: String): Expense? {
+        return try {
+            val result = aiService.parseExpense(text)
+            result.getOrNull()?.expense
+        } catch (e: Exception) {
+            null // Fallback to rule-based parsing
+        }
+    }
+
+    private suspend fun generateAIResponse(expense: Expense?, originalText: String, totalExpenses: Double): String? {
+        return try {
+            val result = aiService.generateResponse(expense, originalText, totalExpenses)
+            result.getOrNull()
+        } catch (e: Exception) {
+            null // Fallback to simple response
+        }
+    }
+
+    private fun parseExpenseRuleBased(text: String): Expense? {
         val lowerText = text.lowercase()
 
         val amount = extractAmount(lowerText) ?: return null
@@ -165,5 +205,62 @@ class ChatViewModel(
     private fun formatTotalExpenses(): String {
         val total = _expenses.value.sumOf { it.amount }
         return NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(total)
+    }
+
+    fun processReceiptImage(bitmap: Bitmap) {
+        viewModelScope.launch {
+            _isProcessingOCR.value = true
+            try {
+                val result = ocrService.recognizeText(bitmap)
+                result.fold(
+                    onSuccess = { recognizedText ->
+                        if (recognizedText.isNotBlank()) {
+                            // Clean up the recognized text
+                            val cleanedText = cleanupReceiptText(recognizedText)
+                            _scannedText.value = cleanedText
+                        } else {
+                            // Show error message if no text found
+                            val errorMessage = Message(
+                                id = UUID.randomUUID().toString(),
+                                text = "Tidak dapat mendeteksi teks dari gambar. Pastikan foto struk jelas dan terang.",
+                                isFromUser = false
+                            )
+                            _messages.value = _messages.value + errorMessage
+                        }
+                    },
+                    onFailure = { exception ->
+                        // Show error message
+                        val errorMessage = Message(
+                            id = UUID.randomUUID().toString(),
+                            text = "Gagal memproses gambar: ${exception.message}",
+                            isFromUser = false
+                        )
+                        _messages.value = _messages.value + errorMessage
+                    }
+                )
+            } finally {
+                _isProcessingOCR.value = false
+            }
+        }
+    }
+
+    private fun cleanupReceiptText(rawText: String): String {
+        // Remove excessive whitespace and format the text nicely
+        return rawText
+            .lines()
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
+    fun clearScannedText() {
+        _scannedText.value = null
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        ocrService.close()
     }
 }

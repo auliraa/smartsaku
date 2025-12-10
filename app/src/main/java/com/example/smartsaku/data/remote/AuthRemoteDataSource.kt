@@ -14,7 +14,21 @@ class AuthRemoteDataSource {
             }
             Result.success(Unit)
         } catch (e: Exception) {
-            Result.failure(e)
+            // Add more specific error handling
+            val errorMessage = when {
+                e.message?.contains("Unable to resolve host") == true ->
+                    "Tidak dapat terhubung ke server. Periksa koneksi internet Anda."
+                e.message?.contains("timeout") == true ->
+                    "Koneksi timeout. Periksa koneksi internet Anda."
+                e.message?.contains("User already registered") == true ->
+                    "Email sudah terdaftar. Gunakan email lain atau login."
+                e.message?.contains("Password should be at least") == true ->
+                    "Password terlalu pendek. Minimal 6 karakter."
+                e.message?.contains("Invalid email") == true ->
+                    "Format email tidak valid."
+                else -> e.message ?: "Terjadi kesalahan saat registrasi."
+            }
+            Result.failure(Exception(errorMessage))
         }
     }
 
@@ -26,7 +40,19 @@ class AuthRemoteDataSource {
             }
             Result.success(Unit)
         } catch (e: Exception) {
-            Result.failure(e)
+            // Add more specific error handling
+            val errorMessage = when {
+                e.message?.contains("Unable to resolve host") == true ->
+                    "Tidak dapat terhubung ke server. Periksa koneksi internet Anda."
+                e.message?.contains("timeout") == true ->
+                    "Koneksi timeout. Periksa koneksi internet Anda."
+                e.message?.contains("Invalid login credentials") == true ->
+                    "Email atau password salah."
+                e.message?.contains("Email not confirmed") == true ->
+                    "Email belum dikonfirmasi. Periksa email Anda."
+                else -> e.message ?: "Terjadi kesalahan saat login."
+            }
+            Result.failure(Exception(errorMessage))
         }
     }
 

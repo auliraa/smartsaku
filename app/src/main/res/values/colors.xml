@@ -1,10 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <!-- Primary Colors -->
+    <color name="primary_blue">#4F7DF3</color>
+    <color name="primary_blue_dark">#3B63D8</color>
+    <color name="primary_blue_light">#6B92F6</color>
+
+    <!-- Secondary Colors -->
+    <color name="accent_green">#7DD87A</color>
+    <color name="accent_green_light">#95E593</color>
+    <color name="accent_green_dark">#6BC368</color>
+
+    <!-- Background Colors -->
+    <color name="background_light">#F8F9FA</color>
+    <color name="background_white">#FFFFFF</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="surface_light">#F4F6F9</color>
+
+    <!-- Text Colors -->
+    <color name="text_primary">#1A1D29</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="text_hint">#9CA3AF</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <!-- Card and Surface Colors -->
+    <color name="card_background">#FFFFFF</color>
+    <color name="card_stroke">#E5E7EB</color>
+
+    <!-- Status Colors -->
+    <color name="success_green">#10B981</color>
+    <color name="error_red">#EF4444</color>
+    <color name="warning_yellow">#F59E0B</color>
+
+    <!-- Legacy colors for compatibility -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Navigation -->
+    <color name="nav_background">#1A1D29</color>
+    <color name="nav_selected">#FFFFFF</color>
+    <color name="nav_unselected">#6B7280</color>
 </resources>

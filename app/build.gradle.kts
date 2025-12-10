@@ -17,6 +17,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+
+        buildConfigField("String", "OPENAI_API_KEY", "\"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\"")
     }
 
     buildTypes {
@@ -37,6 +40,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -51,25 +55,38 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
 
-    // Navigation
+
     implementation(libs.androidx.navigation.compose)
 
-    // ViewModel
+
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
-    // Supabase
+
     implementation(libs.supabase.postgrest.kt)
     implementation(libs.supabase.gotrue.kt)
     implementation(libs.supabase.realtime.kt)
 
-    // Ktor
+
     implementation(libs.ktor.client.android)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.utils)
 
-    // Kotlinx Serialization
+
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.datetime)
+
+
+    implementation(libs.openai.client)
+    implementation(libs.ktor.client.okhttp)
+
+
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+
+
+    implementation("androidx.camera:camera-core:1.3.1")
+    implementation("androidx.camera:camera-camera2:1.3.1")
+    implementation("androidx.camera:camera-lifecycle:1.3.1")
+    implementation("androidx.camera:camera-view:1.3.1")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

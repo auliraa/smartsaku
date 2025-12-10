@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.smartsaku.R
 import com.example.smartsaku.domain.model.Message
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -39,18 +46,6 @@ fun ChatBubble(
         delay(50)
         visible = true
     }
-    val alignment = if (message.isFromUser) Alignment.End else Alignment.Start
-    val backgroundColor = if (message.isFromUser) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
-    }
-    val textColor = if (message.isFromUser) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn() + slideInVertically(initialOffsetY = { it / 4 })
@@ -58,34 +53,87 @@ fun ChatBubble(
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = 0.dp, vertical = 6.dp),
             horizontalArrangement = if (message.isFromUser) Arrangement.End else Arrangement.Start
         ) {
-            Box(
+            Card(
                 modifier = Modifier
-                    .background(
-                        color = backgroundColor,
-                        shape = RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 16.dp,
-                            bottomStart = if (message.isFromUser) 16.dp else 4.dp,
-                            bottomEnd = if (message.isFromUser) 4.dp else 16.dp
-                        )
-                    )
-                    .padding(12.dp)
+                    .widthIn(max = 280.dp)
+                    .padding(
+                        start = if (message.isFromUser) 48.dp else 0.dp,
+                        end = if (message.isFromUser) 0.dp else 48.dp
+                    ),
+                shape = RoundedCornerShape(
+                    topStart = 20.dp,
+                    topEnd = 20.dp,
+                    bottomStart = if (message.isFromUser) 20.dp else 4.dp,
+                    bottomEnd = if (message.isFromUser) 4.dp else 20.dp
+                ),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (message.isFromUser) {
+                        colorResource(R.color.primary_blue)
+                    } else {
+                        colorResource(R.color.surface_white)
+                    }
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column {
-                    Text(
-                        text = message.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = textColor
-                    )
-                    Text(
-                        text = formatTimestamp(message.timestamp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = textColor.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                if (message.isFromUser) {
+                    // User message with gradient background
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        colorResource(R.color.primary_blue),
+                                        colorResource(R.color.primary_blue_dark)
+                                    )
+                                ),
+                                shape = RoundedCornerShape(
+                                    topStart = 20.dp,
+                                    topEnd = 20.dp,
+                                    bottomStart = 20.dp,
+                                    bottomEnd = 4.dp
+                                )
+                            )
+                            .padding(16.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = message.text,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    color = colorResource(R.color.text_on_primary),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                            Text(
+                                text = formatTimestamp(message.timestamp),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = colorResource(R.color.text_on_primary).copy(alpha = 0.8f)
+                                ),
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                    }
+                } else {
+                    // AI message
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text(
+                            text = message.text,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                color = colorResource(R.color.text_primary)
+                            )
+                        )
+                        Text(
+                            text = formatTimestamp(message.timestamp),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = colorResource(R.color.text_secondary)
+                            ),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
         }
