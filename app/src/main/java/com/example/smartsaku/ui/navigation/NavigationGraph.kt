@@ -38,7 +38,6 @@ fun NavigationGraph(
 
     var startDestination by remember { mutableStateOf<String?>(null) }
 
-    // Determine start destination
     LaunchedEffect(Unit) {
         startDestination = when {
             onboardingRepository.isFirstLaunch() -> Screen.Welcome.route
@@ -47,7 +46,6 @@ fun NavigationGraph(
         }
     }
 
-    // Show loading until we determine the start destination
     if (startDestination == null) {
         return
     }

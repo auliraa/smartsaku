@@ -44,8 +44,6 @@ class CameraCapture(private val context: Context) {
             val inputStream = context.contentResolver.openInputStream(uri)
             val bitmap = BitmapFactory.decodeStream(inputStream)
             inputStream?.close()
-
-            // Rotate bitmap if needed and scale down for better performance
             val scaledBitmap = scaleBitmapForProcessing(bitmap)
             scaledBitmap
         } catch (e: Exception) {
