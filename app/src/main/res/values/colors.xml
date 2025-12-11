@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Primary Colors -->
-    <color name="primary_blue">#4F7DF3</color>
-    <color name="primary_blue_dark">#3B63D8</color>
-    <color name="primary_blue_light">#6B92F6</color>
+    <!-- Primary Colors - Light Mode -->
+    <color name="primary_blue">#0338E2</color>
+    <color name="primary_blue_dark">#052FC5</color>
+    <color name="primary_blue_light">#3A65F6</color>
 
     <!-- Secondary Colors -->
     <color name="accent_green">#7DD87A</color>
     <color name="accent_green_light">#95E593</color>
     <color name="accent_green_dark">#6BC368</color>
 
-    <!-- Background Colors -->
-    <color name="background_light">#F8F9FA</color>
+    <!-- Background Colors - Light Mode -->
+    <color name="background_light">#F2F2F2</color>
     <color name="background_white">#FFFFFF</color>
     <color name="surface_white">#FFFFFF</color>
-    <color name="surface_light">#F4F6F9</color>
+    <color name="surface_light">#F2F2F2</color>
 
     <!-- Text Colors -->
     <color name="text_primary">#1A1D29</color>
