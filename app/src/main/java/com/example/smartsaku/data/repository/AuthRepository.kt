@@ -29,4 +29,12 @@ class AuthRepository(
     fun getCurrentUserEmail(): String? {
         return authDataSource.getCurrentUserEmail()
     }
+
+    suspend fun signInWithGoogle(): Result<String> {
+        return authDataSource.signInWithGoogle()
+    }
+
+    suspend fun handleGoogleAuthCallback(url: String): Result<Unit> {
+        return authDataSource.handleGoogleAuthCallback(url)
+    }
 }

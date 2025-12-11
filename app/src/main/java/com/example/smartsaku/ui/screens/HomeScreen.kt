@@ -63,10 +63,11 @@ fun HomeScreen(
     val listState = rememberLazyListState()
 
     var currentImageUri by remember { mutableStateOf<Uri?>(null) }
-    val cameraCapture = remember { CameraCapture(context) }
+    // Temporarily disabled camera functionality
+    // val cameraCapture = remember { CameraCapture(context) }
 
-    // Camera permission launcher
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+    // Camera permission launcher - temporarily disabled
+    /*val cameraPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
@@ -85,10 +86,10 @@ fun HomeScreen(
                 snackbarHostState.showSnackbar("Izin kamera diperlukan untuk scan struk")
             }
         }
-    }
+    }*/
 
-    // Camera launcher
-    val cameraLauncher = rememberLauncherForActivityResult(
+    // Camera launcher - temporarily disabled
+    /*val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success && currentImageUri != null) {
@@ -105,7 +106,7 @@ fun HomeScreen(
                 snackbarHostState.showSnackbar("Gagal mengambil foto")
             }
         }
-    }
+    }*/
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -113,11 +114,11 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(currentImageUri) {
+    /*LaunchedEffect(currentImageUri) {
         currentImageUri?.let { uri ->
             cameraLauncher.launch(uri)
         }
-    }
+    }*/
 
     Scaffold(
         topBar = {
@@ -203,7 +204,10 @@ fun HomeScreen(
                     viewModel.clearScannedText()
                 },
                 onScanReceipt = {
-                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    // Camera temporarily disabled
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Fitur kamera sementara dinonaktifkan")
+                    }
                 },
                 scannedText = scannedText
             )

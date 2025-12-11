@@ -11,7 +11,8 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val isLoggedIn: Boolean = false
+    val isLoggedIn: Boolean = false,
+    val googleAuthUrl: String? = null
 )
 
 class AuthViewModel(
@@ -112,5 +113,58 @@ class AuthViewModel(
 
     fun clearError() {
         _uiState.value = _uiState.value.copy(errorMessage = null)
+    }
+
+    fun signInWithGoogle() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+
+            val result = authRepository.signInWithGoogle()
+
+            result.fold(
+                onSuccess = { url ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        googleAuthUrl = url
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "Login Google gagal: ${error.message}"
+                    )
+                }
+            )
+        }
+    }
+
+    fun handleGoogleAuthCallback(url: String) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+
+            val result = authRepository.handleGoogleAuthCallback(url)
+
+            result.fold(
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        isLoggedIn = true,
+                        errorMessage = null,
+                        googleAuthUrl = null
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "Login Google gagal: ${error.message}",
+                        googleAuthUrl = null
+                    )
+                }
+            )
+        }
+    }
+
+    fun clearGoogleAuthUrl() {
+        _uiState.value = _uiState.value.copy(googleAuthUrl = null)
     }
 }

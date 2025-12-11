@@ -70,22 +70,21 @@ fun SimpleOnboardingScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.Top
         ) {
             Image(
                 painter = painterResource(id = onboardingImage),
                 contentDescription = "Onboarding illustration",
                 modifier = Modifier
-                    .fillMaxWidth().padding(bottom = 42.dp),
+                    .fillMaxWidth(),
                 contentScale = ContentScale.FillWidth
             )
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 48.dp)
+                    .padding(horizontal = 24.dp)
             ) {
                 Text(
                     text = "Hindari pengeluaran yang kelewat!",
@@ -102,7 +101,7 @@ fun SimpleOnboardingScreen(
                 )
 
                 Text(
-                    text = "Cukup catat pengeluaran kayak lagi chat aja. Dengan SmartSaku, satu bubble chat aja, pengeluaranmu langsung kesimpan",
+                    text = "Dengan SmartSaku, satu bubble chat aja, pengeluaranmu langsung kesimpan",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         color = colorResource(R.color.text_secondary),
                         fontSize = 20.sp,

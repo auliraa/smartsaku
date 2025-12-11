@@ -19,6 +19,9 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,6 +41,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -51,11 +57,18 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartsaku.R
+import androidx.compose.foundation.text.ClickableText
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 
 @Composable
 fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
     onNavigateToLogin: () -> Unit,
+    onFacebookSignUp: () -> Unit = {},
+    onAppleSignUp: () -> Unit = {},
     viewModel: AuthViewModel = viewModel()
 ) {
     var email by remember { mutableStateOf("") }
@@ -64,12 +77,21 @@ fun RegisterScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
 
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(uiState.isLoggedIn) {
         if (uiState.isLoggedIn) {
             onRegisterSuccess()
+        }
+    }
+
+    LaunchedEffect(uiState.googleAuthUrl) {
+        uiState.googleAuthUrl?.let { url ->
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            context.startActivity(intent)
+            viewModel.clearGoogleAuthUrl()
         }
     }
 
@@ -92,23 +114,15 @@ fun RegisterScreen(
                 modifier = Modifier.padding(bottom = 48.dp)
             ) {
                 Text(
-                    text = "Daftar Akun",
+                    text = "Buat Akun",
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = colorResource(R.color.text_primary)
                     )
                 )
 
-                Text(
-                    text = "Mulai kelola keuangan Anda",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = colorResource(R.color.text_secondary)
-                    ),
-                    modifier = Modifier.padding(top = 8.dp)
-                )
             }
 
-            // Register Form Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -300,7 +314,7 @@ fun RegisterScreen(
                             )
                         } else {
                             Text(
-                                "Daftar",
+                                "Buar akun",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -308,21 +322,89 @@ fun RegisterScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    TextButton(onClick = onNavigateToLogin) {
-                        Text(
-                            "Sudah punya akun? Login di sini",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = colorResource(R.color.primary_blue),
-                                fontWeight = FontWeight.Medium
-                            )
-                        )
-                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "atau",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = colorResource(R.color.text_secondary)
+                ),
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+
+            Button(
+                onClick = { viewModel.signInWithGoogle() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colorResource(R.color.text_primary),
+                    contentColor = colorResource(R.color.background_light)
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 4.dp,
+                    pressedElevation = 8.dp
+                )
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_google),
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+                Text(
+                    "Daftar dengan Google",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
+
+
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            val annotatedText = buildAnnotatedString {
+                withStyle(
+                    style = SpanStyle(
+                        color = colorResource(R.color.text_secondary)
+                    )
+                ) {
+                    append("Sudah punya akun? ")
+                }
+
+                pushStringAnnotation(
+                    tag = "login",
+                    annotation = "login"
+                )
+                withStyle(
+                    style = SpanStyle(
+                        color = colorResource(R.color.primary_blue),
+                        textDecoration = TextDecoration.Underline
+                    )
+                ) {
+                    append("Log in di sini")
+                }
+                pop()
+            }
+
+            ClickableText(
+                text = annotatedText,
+                style = MaterialTheme.typography.bodyMedium,
+                onClick = { offset ->
+                    annotatedText.getStringAnnotations(
+                        tag = "login",
+                        start = offset,
+                        end = offset
+                    ).firstOrNull()?.let {
+                        onNavigateToLogin()
+                    }
+                },
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
         }
     }
 }

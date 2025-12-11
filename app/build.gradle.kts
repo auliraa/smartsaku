@@ -28,6 +28,26 @@ android {
         buildConfigField("String", "OPENAI_API_KEY", "\"${localProperties.getProperty("OPENAI_API_KEY", "")}\"")
         buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProperties.getProperty("SUPABASE_ANON_KEY", "")}\"")
+
+        // Fix 16 KB alignment issue
+        ndk {
+            debugSymbolLevel = "NONE"
+        }
+
+        // Add experimental property for 16 KB alignment
+        externalNativeBuild {
+            cmake {
+                arguments.addAll(listOf(
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+                ))
+            }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     buildTypes {
@@ -88,13 +108,15 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
 
 
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+    // Temporarily removed due to 16KB alignment issues
+    // implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
 
 
-    implementation("androidx.camera:camera-core:1.3.1")
-    implementation("androidx.camera:camera-camera2:1.3.1")
-    implementation("androidx.camera:camera-lifecycle:1.3.1")
-    implementation("androidx.camera:camera-view:1.3.1")
+    // Temporarily disabled due to potential 16KB alignment issues
+    // implementation("androidx.camera:camera-core:1.3.1")
+    // implementation("androidx.camera:camera-camera2:1.3.1")
+    // implementation("androidx.camera:camera-lifecycle:1.3.1")
+    // implementation("androidx.camera:camera-view:1.3.1")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
