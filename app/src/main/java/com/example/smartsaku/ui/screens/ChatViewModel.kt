@@ -21,7 +21,8 @@ import java.util.UUID
 
 class ChatViewModel(
     private val expenseRepository: ExpenseRepository = ExpenseRepository(),
-    private val aiService: AIService = OpenAIService(BuildConfig.OPENAI_API_KEY),
+    private val aiService: AIService? = if (BuildConfig.OPENAI_API_KEY.isNotBlank())
+        OpenAIService(BuildConfig.OPENAI_API_KEY) else null,
     private val ocrService: OCRService = OCRService()
 ) : ViewModel() {
     private val _messages = MutableStateFlow<List<Message>>(emptyList())
@@ -118,8 +119,10 @@ class ChatViewModel(
 
     private suspend fun parseExpenseWithAI(text: String): Expense? {
         return try {
-            val result = aiService.parseExpense(text)
-            result.getOrNull()?.expense
+            aiService?.let { service ->
+                val result = service.parseExpense(text)
+                result.getOrNull()?.expense
+            }
         } catch (e: Exception) {
             null // Fallback to rule-based parsing
         }
@@ -127,8 +130,10 @@ class ChatViewModel(
 
     private suspend fun generateAIResponse(expense: Expense?, originalText: String, totalExpenses: Double): String? {
         return try {
-            val result = aiService.generateResponse(expense, originalText, totalExpenses)
-            result.getOrNull()
+            aiService?.let { service ->
+                val result = service.generateResponse(expense, originalText, totalExpenses)
+                result.getOrNull()
+            }
         } catch (e: Exception) {
             null // Fallback to simple response
         }

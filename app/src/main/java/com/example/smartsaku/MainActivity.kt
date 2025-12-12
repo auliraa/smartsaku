@@ -26,10 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.smartsaku.ui.screens.AuthViewModel
-import com.example.smartsaku.ui.screens.WelcomeScreen
-import com.example.smartsaku.ui.screens.LoginScreen
-import com.example.smartsaku.ui.screens.HomeScreen
+import com.example.smartsaku.ui.screens.*
 import com.example.smartsaku.ui.theme.SmartsakuTheme
 import androidx.compose.foundation.background
 import androidx.compose.ui.res.colorResource
@@ -74,7 +71,37 @@ fun TestNavigationWithNavLib() {
         }
 
         composable("home") {
-            HomeScreen()
+            ChatWithDrawerScreen(
+                onSignOut = { navController.navigate("welcome") },
+                onNavigateToScanReceipt = { navController.navigate("scan_receipt") },
+                onNavigateToReport = { navController.navigate("report") },
+                onNavigateToProfile = { navController.navigate("profile") },
+                onNavigateToSettings = { navController.navigate("settings") }
+            )
+        }
+
+        composable("scan_receipt") {
+            ScanReceiptScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("report") {
+            ReportScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("profile") {
+            ProfileScreen(
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("settings") {
+            SettingsScreen(
+                onBack = { navController.popBackStack() }
+            )
         }
     }
 }
