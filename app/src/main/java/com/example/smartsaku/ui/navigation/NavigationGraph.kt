@@ -17,23 +17,20 @@ import com.example.smartsaku.data.repository.OnboardingRepository
 import com.example.smartsaku.ui.screens.AuthViewModel
 import com.example.smartsaku.ui.screens.HomeScreen
 import com.example.smartsaku.ui.screens.LoginScreen
-import com.example.smartsaku.ui.screens.RegisterScreen
 import com.example.smartsaku.ui.screens.WelcomeScreen
 
 sealed class Screen(val route: String) {
     object Welcome : Screen("welcome")
     object Login : Screen("login")
-    object Register : Screen("register")
     object Home : Screen("home")
 }
 
 @Composable
 fun NavigationGraph(
-    navController: NavHostController = rememberNavController(),
-    authRepository: AuthRepository = AuthRepository()
+    navController: NavHostController = rememberNavController()
 ) {
     val context = LocalContext.current
-    val authViewModel: AuthViewModel = viewModel()
+    val authRepository = AuthRepository(context)
     val onboardingRepository = remember { OnboardingRepository(context) }
 
     var startDestination by remember { mutableStateOf<String?>(null) }
@@ -77,25 +74,7 @@ fun NavigationGraph(
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
-                },
-                onNavigateToRegister = {
-                    navController.navigate(Screen.Register.route)
-                },
-                viewModel = authViewModel
-            )
-        }
-
-        composable(Screen.Register.route) {
-            RegisterScreen(
-                onRegisterSuccess = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                },
-                onNavigateToLogin = {
-                    navController.popBackStack()
-                },
-                viewModel = authViewModel
+                }
             )
         }
 

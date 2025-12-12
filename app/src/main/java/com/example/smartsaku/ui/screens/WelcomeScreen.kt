@@ -89,7 +89,7 @@ fun SimpleOnboardingScreen(
                 Text(
                     text = "Hindari pengeluaran yang kelewat!",
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        color = colorResource(R.color.primary_blue),
+                        color = colorResource(R.color.text_primary),
                         fontWeight = FontWeight.Bold,
                         fontSize = 42.sp,
                         lineHeight = 1.2.em,

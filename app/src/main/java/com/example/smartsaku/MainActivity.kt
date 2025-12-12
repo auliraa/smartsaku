@@ -29,7 +29,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.smartsaku.ui.screens.AuthViewModel
 import com.example.smartsaku.ui.screens.WelcomeScreen
 import com.example.smartsaku.ui.screens.LoginScreen
-import com.example.smartsaku.ui.screens.RegisterScreen
 import com.example.smartsaku.ui.screens.HomeScreen
 import com.example.smartsaku.ui.theme.SmartsakuTheme
 import androidx.compose.foundation.background
@@ -70,15 +69,7 @@ fun TestNavigationWithNavLib() {
 
         composable("login") {
             LoginScreen(
-                onLoginSuccess = { navController.navigate("home") },
-                onNavigateToRegister = { navController.navigate("register") }
-            )
-        }
-
-        composable("register") {
-            RegisterScreen(
-                onRegisterSuccess = { navController.navigate("home") },
-                onNavigateToLogin = { navController.navigate("login") }
+                onLoginSuccess = { navController.navigate("home") }
             )
         }
 

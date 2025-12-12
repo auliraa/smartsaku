@@ -1,40 +1,81 @@
 package com.example.smartsaku.data.repository
 
-import com.example.smartsaku.data.remote.AuthRemoteDataSource
+import android.content.Context
+import com.example.smartsaku.data.auth.GoogleSignInService
+import com.example.smartsaku.data.auth.GoogleSignInResult
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 
 class AuthRepository(
-    private val authDataSource: AuthRemoteDataSource = AuthRemoteDataSource()
+    private val context: Context? = null
 ) {
-
-    suspend fun signUp(email: String, password: String): Result<Unit> {
-        return authDataSource.signUp(email, password)
-    }
-
-    suspend fun signIn(email: String, password: String): Result<Unit> {
-        return authDataSource.signIn(email, password)
-    }
+    // Simple in-memory storage for now - in production you'd use SharedPreferences
+    private var isLoggedIn = false
+    private var currentUserId: String? = null
+    private var currentUserEmail: String? = null
 
     suspend fun signOut(): Result<Unit> {
-        return authDataSource.signOut()
+        isLoggedIn = false
+        currentUserId = null
+        currentUserEmail = null
+        return Result.success(Unit)
     }
 
     fun isUserLoggedIn(): Boolean {
-        return authDataSource.isUserLoggedIn()
+        return isLoggedIn
     }
 
     fun getCurrentUserId(): String? {
-        return authDataSource.getCurrentUserId()
+        return currentUserId
     }
 
     fun getCurrentUserEmail(): String? {
-        return authDataSource.getCurrentUserEmail()
+        return currentUserEmail
     }
 
-    suspend fun signInWithGoogle(): Result<String> {
-        return authDataSource.signInWithGoogle()
+    suspend fun signInWithGoogle(): Result<Unit> {
+        return if (context != null) {
+            val googleSignInService = GoogleSignInService(context)
+            when (val result = googleSignInService.signIn()) {
+                is GoogleSignInResult.Success -> {
+                    // Store user data from Google Sign-In
+                    isLoggedIn = true
+                    currentUserId = result.data.userId
+                    currentUserEmail = result.data.username
+                    Result.success(Unit)
+                }
+                is GoogleSignInResult.Error -> {
+                    Result.failure(Exception(result.message))
+                }
+                is GoogleSignInResult.Cancelled -> {
+                    Result.failure(Exception("Google Sign-In was cancelled"))
+                }
+            }
+        } else {
+            Result.failure(Exception("Context is required for Google Sign-In"))
+        }
     }
 
-    suspend fun handleGoogleAuthCallback(url: String): Result<Unit> {
-        return authDataSource.handleGoogleAuthCallback(url)
+    suspend fun handleGoogleSignInAccount(account: GoogleSignInAccount?): Result<Unit> {
+        return if (context != null && account != null) {
+            val googleSignInService = GoogleSignInService(context)
+            when (val result = googleSignInService.handleSignInResult(account)) {
+                is GoogleSignInResult.Success -> {
+                    // Store user data from Google Sign-In
+                    isLoggedIn = true
+                    currentUserId = result.data.userId
+                    currentUserEmail = result.data.username
+                    Result.success(Unit)
+                }
+                is GoogleSignInResult.Error -> {
+                    Result.failure(Exception(result.message))
+                }
+                is GoogleSignInResult.Cancelled -> {
+                    Result.failure(Exception("Google Sign-In was cancelled"))
+                }
+            }
+        } else {
+            Result.failure(Exception("Invalid account or context"))
+        }
     }
+
 }

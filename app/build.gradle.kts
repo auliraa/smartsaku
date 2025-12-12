@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    id("com.google.gms.google-services") version "4.4.0"
 }
 val localProperties = Properties()
 val localPropertiesFile = rootProject.file("local.properties")
@@ -26,8 +27,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "OPENAI_API_KEY", "\"${localProperties.getProperty("OPENAI_API_KEY", "")}\"")
-        buildConfigField("String", "SUPABASE_URL", "\"${localProperties.getProperty("SUPABASE_URL", "")}\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProperties.getProperty("SUPABASE_ANON_KEY", "")}\"")
+        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"52117002134-oqntu94ian3cakkbp7d32mgl23jfgg6b.apps.googleusercontent.com\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"52117002134-oqntu94ian3cakkbp7d32mgl23jfgg6b.apps.googleusercontent.com\"")
 
         // Fix 16 KB alignment issue
         ndk {
@@ -90,22 +91,15 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
 
-    implementation(libs.supabase.postgrest.kt)
-    implementation(libs.supabase.gotrue.kt)
-    implementation(libs.supabase.realtime.kt)
-
-
-    implementation(libs.ktor.client.android)
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.utils)
-
-
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.datetime)
 
 
     implementation(libs.openai.client)
     implementation(libs.ktor.client.okhttp)
+
+    // Google Sign-In
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
 
 
     // Temporarily removed due to 16KB alignment issues
