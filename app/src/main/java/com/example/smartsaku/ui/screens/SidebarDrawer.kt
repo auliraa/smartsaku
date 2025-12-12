@@ -79,36 +79,7 @@ fun SidebarDrawer(
             .padding(16.dp)
     ) {
         // Header
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = colorResource(R.color.primary_blue)
-            ),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Profile avatar placeholder
-                Box(
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(Color.White.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = "Profile",
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
+
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -127,8 +98,8 @@ fun SidebarDrawer(
                         fontSize = 12.sp
                     )
                 )
-            }
-        }
+
+
 
         // Menu Items
         Column(
