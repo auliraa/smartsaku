@@ -58,7 +58,7 @@ fun ChatScreen(
         // Header
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
+            color = colorResource(R.color.surface_white),
             shadowElevation = 2.dp
         ) {
             Row(
@@ -127,7 +127,7 @@ fun ChatScreen(
         // Message Input
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
+            color = colorResource(R.color.surface_white),
             shadowElevation = 8.dp
         ) {
             Row(
@@ -143,7 +143,7 @@ fun ChatScreen(
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Add",
-                        tint = colorResource(R.color.primary_blue)
+                        tint = colorResource(R.color.text_secondary)
                     )
                 }
 
@@ -220,7 +220,7 @@ fun ChatScreen(
                     )
                 }
             },
-            containerColor = Color.White,
+            containerColor = colorResource(R.color.surface_white),
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -273,11 +273,11 @@ fun MessageBubble(
     val backgroundColor = if (isFromUser) {
         colorResource(R.color.primary_blue)
     } else {
-        Color.White
+        colorResource(R.color.card_background)
     }
 
     val textColor = if (isFromUser) {
-        Color.White
+        colorResource(R.color.text_on_primary)
     } else {
         colorResource(R.color.text_primary)
     }
@@ -316,7 +316,7 @@ fun TypingIndicator(
         Card(
             modifier = Modifier.widthIn(max = 100.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = colorResource(R.color.card_background)),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
             Row(

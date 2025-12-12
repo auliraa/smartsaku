@@ -75,7 +75,7 @@ fun SidebarDrawer(
         modifier = modifier
             .fillMaxHeight()
             .width(280.dp)
-            .background(Color.White)
+            .background(colorResource(R.color.surface_white))
             .padding(16.dp)
     ) {
         // Header
@@ -86,7 +86,7 @@ fun SidebarDrawer(
                 Text(
                     text = "Smart Saku User",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        color = Color.White,
+                        color = colorResource(R.color.text_primary),
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -94,7 +94,7 @@ fun SidebarDrawer(
                 Text(
                     text = "Kelola keuangan dengan cerdas",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = colorResource(R.color.text_secondary),
                         fontSize = 12.sp
                     )
                 )

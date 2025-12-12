@@ -30,7 +30,7 @@ fun ScanReceiptScreen(
         // Header
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
+            color = colorResource(R.color.surface_white),
             shadowElevation = 2.dp
         ) {
             Row(
