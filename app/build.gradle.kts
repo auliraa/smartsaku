@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    id("com.google.gms.google-services") version "4.4.0"
+    id("com.google.gms.google-services")
 }
 val localProperties = Properties()
 val localPropertiesFile = rootProject.file("local.properties")
@@ -27,15 +27,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "OPENAI_API_KEY", "\"${localProperties.getProperty("OPENAI_API_KEY", "")}\"")
-        buildConfigField("String", "GOOGLE_CLIENT_ID", "\"52117002134-oqntu94ian3cakkbp7d32mgl23jfgg6b.apps.googleusercontent.com\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"52117002134-oqntu94ian3cakkbp7d32mgl23jfgg6b.apps.googleusercontent.com\"")
+        // Google Client ID will be automatically provided by google-services.json
 
-        // Fix 16 KB alignment issue
         ndk {
             debugSymbolLevel = "NONE"
         }
 
-        // Add experimental property for 16 KB alignment
         externalNativeBuild {
             cmake {
                 arguments.addAll(listOf(
@@ -74,6 +71,9 @@ android {
 }
 
 dependencies {
+    // Import the Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

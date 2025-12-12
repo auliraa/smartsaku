@@ -1,41 +1,41 @@
 {
   "project_info": {
-    "project_number": "52117002134",
-    "project_id": "white-dispatch-480917-j8",
-    "storage_bucket": "white-dispatch-480917-j8.appspot.com"
+    "project_number": "557350192398",
+    "project_id": "proj-481015",
+    "storage_bucket": "proj-481015.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:52117002134:android:smartsaku_app",
+        "mobilesdk_app_id": "1:557350192398:android:76af28c286fb5f694b035f",
         "android_client_info": {
           "package_name": "com.example.smartsaku"
         }
       },
       "oauth_client": [
         {
-          "client_id": "52117002134-oqntu94ian3cakkbp7d32mgl23jfgg6b.apps.googleusercontent.com",
+          "client_id": "557350192398-moad34jjoodfs40asqjrg2aa0a09og10.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.example.smartsaku",
-            "certificate_hash": "7D19283901869D2A9CA727564077E3E2836E0"
+            "certificate_hash": "7d192839018698d2a9ca7275640778e3e28365e0"
           }
         },
         {
-          "client_id": "52117002134-oqntu94ian3cakkbp7d32mgl23jfgg6b.apps.googleusercontent.com",
+          "client_id": "557350192398-31b0dm16b0slt0t5kqra412kaah667a0.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBpxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          "current_key": "AIzaSyBnPrs6c_X-vEB8HgjWn17RIZtP00cVRXI"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "52117002134-oqntu94ian3cakkbp7d32mgl23jfgg6b.apps.googleusercontent.com",
+              "client_id": "557350192398-31b0dm16b0slt0t5kqra412kaah667a0.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

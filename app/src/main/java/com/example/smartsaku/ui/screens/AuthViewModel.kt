@@ -3,15 +3,14 @@ package com.example.smartsaku.ui.screens
 import android.content.Context
 import android.content.Intent
 import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.smartsaku.data.repository.AuthRepository
+import android.util.Log
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
-import com.example.smartsaku.BuildConfig
+import com.example.smartsaku.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,21 +60,39 @@ class AuthViewModel(
         _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
 
         try {
+            Log.d("AuthViewModel", "Starting Google Sign-In with Client ID: ${context.getString(R.string.default_web_client_id)}")
+            Log.d("AuthViewModel", "Package name: ${context.packageName}")
+
+            val existingAccount = GoogleSignIn.getLastSignedInAccount(context)
+            if (existingAccount != null) {
+                Log.d("AuthViewModel", "Found existing account: ${existingAccount.email}")
+                val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
+                GoogleSignIn.getClient(context, gso).signOut()
+            }
+
             val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestIdToken(BuildConfig.GOOGLE_CLIENT_ID)
+                .requestIdToken(context.getString(R.string.default_web_client_id))
                 .requestEmail()
+                .requestProfile()
                 .build()
 
             val googleSignInClient = GoogleSignIn.getClient(context, gso)
+
+            googleSignInClient.signOut()
+
             val signInIntent = googleSignInClient.signInIntent
 
+            Log.d("AuthViewModel", "Google Sign-In client created successfully")
+
             googleSignInLauncher?.launch(signInIntent) ?: run {
+                Log.e("AuthViewModel", "Google Sign-In launcher not initialized")
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = "Google Sign-In launcher not initialized"
                 )
             }
         } catch (e: Exception) {
+            Log.e("AuthViewModel", "Error starting Google Sign-In: ${e.message}", e)
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 errorMessage = "Error starting Google Sign-In: ${e.message}"
@@ -86,9 +103,11 @@ class AuthViewModel(
     fun handleGoogleSignInResult(data: Intent?) {
         viewModelScope.launch {
             try {
+                Log.d("AuthViewModel", "Handling Google Sign-In result")
                 val task = GoogleSignIn.getSignedInAccountFromIntent(data)
                 val account = task.getResult(ApiException::class.java)
 
+                Log.d("AuthViewModel", "Google Sign-In successful: ${account?.email}")
                 val result = authRepository.handleGoogleSignInAccount(account)
 
                 result.fold(
@@ -107,9 +126,18 @@ class AuthViewModel(
                     }
                 )
             } catch (e: ApiException) {
+                Log.e("AuthViewModel", "ApiException: Status Code=${e.statusCode}, Message=${e.message}", e)
+                val errorMessage = when (e.statusCode) {
+                    10 -> "DEVELOPER_ERROR: Enable Google Sign-In API and People API in Google Console"
+                    12501 -> "Sign-in was cancelled"
+                    7 -> "Network error - check internet connection"
+                    8 -> "Internal error - try again later"
+                    16 -> "A required API was not enabled. Check Google Console APIs"
+                    else -> "Google Sign-In failed (${e.statusCode}): ${e.message}"
+                }
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Google Sign-In failed: ${e.message}"
+                    errorMessage = errorMessage
                 )
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(

@@ -35,9 +35,8 @@ class AuthRepository(
     suspend fun signInWithGoogle(): Result<Unit> {
         return if (context != null) {
             val googleSignInService = GoogleSignInService(context)
-            when (val result = googleSignInService.signIn()) {
+            when (val result = googleSignInService.signInSilently()) {
                 is GoogleSignInResult.Success -> {
-                    // Store user data from Google Sign-In
                     isLoggedIn = true
                     currentUserId = result.data.userId
                     currentUserEmail = result.data.username
@@ -60,7 +59,7 @@ class AuthRepository(
             val googleSignInService = GoogleSignInService(context)
             when (val result = googleSignInService.handleSignInResult(account)) {
                 is GoogleSignInResult.Success -> {
-                    // Store user data from Google Sign-In
+
                     isLoggedIn = true
                     currentUserId = result.data.userId
                     currentUserEmail = result.data.username
