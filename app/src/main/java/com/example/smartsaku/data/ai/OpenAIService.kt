@@ -301,6 +301,7 @@ class OpenAIService(
             Buat respons yang:
             - Mengkonfirmasi pengeluaran berhasil dicatat
             - Menyebutkan kategori dan nominal
+            - Enter (line kosong)
             - Memberikan tips atau insight keuangan yang relevan
             - Maksimal 2-3 kalimat
             - Gunakan bahasa Indonesia yang natural dan ramah
@@ -419,11 +420,13 @@ class OpenAIService(
         val reasoning: String? = null
     )
 
+    @SuppressLint("UnsafeOptInUsageError")
     @Serializable
     private data class AIRecommendationResponse(
         val recommendations: List<AIRecommendationItem>
     )
 
+    @SuppressLint("UnsafeOptInUsageError")
     @Serializable
     private data class AIRecommendationItem(
         val title: String,

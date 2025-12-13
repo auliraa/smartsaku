@@ -1,5 +1,6 @@
 package com.example.smartsaku.ui.screens
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,7 +8,7 @@ import com.example.smartsaku.BuildConfig
 import com.example.smartsaku.data.ai.AIService
 import com.example.smartsaku.data.ai.OpenAIService
 import com.example.smartsaku.data.ocr.OCRService
-import com.example.smartsaku.data.repository.SupabaseExpenseRepository
+import com.example.smartsaku.data.repository.FirestoreExpenseRepository
 import com.example.smartsaku.domain.model.Expense
 import com.example.smartsaku.domain.model.Message
 import kotlinx.coroutines.delay
@@ -20,7 +21,7 @@ import java.util.Locale
 import java.util.UUID
 
 class ChatViewModel(
-    private val expenseRepository: SupabaseExpenseRepository = SupabaseExpenseRepository(),
+    private val expenseRepository: FirestoreExpenseRepository = FirestoreExpenseRepository(),
     private val aiService: AIService? = if (BuildConfig.OPENAI_API_KEY.isNotBlank())
         OpenAIService(BuildConfig.OPENAI_API_KEY) else null,
     private val ocrService: OCRService = OCRService()
@@ -84,7 +85,7 @@ class ChatViewModel(
             val totalExpenses = _expenses.value.sumOf { it.amount }
 
             val responseText = if (expense != null) {
-                // Save to Supabase
+                // Save to Firestore
                 val result = expenseRepository.createExpense(expense)
                 result.onSuccess { savedExpense ->
                     _expenses.value = _expenses.value + savedExpense

@@ -1,9 +1,10 @@
 package com.example.smartsaku.ui.screens
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.smartsaku.data.budget.BudgetAnalyzer
-import com.example.smartsaku.data.repository.SupabaseExpenseRepository
+import com.example.smartsaku.data.repository.FirestoreExpenseRepository
 import com.example.smartsaku.domain.model.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -19,7 +20,7 @@ data class ReportUiState(
 )
 
 class ReportViewModel(
-    private val expenseRepository: SupabaseExpenseRepository = SupabaseExpenseRepository(),
+    private val expenseRepository: FirestoreExpenseRepository = FirestoreExpenseRepository(),
     private val budgetAnalyzer: BudgetAnalyzer = BudgetAnalyzer()
 ) : ViewModel() {
 
@@ -35,17 +36,22 @@ class ReportViewModel(
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
             try {
+                // Get all data first
+                var expenses: List<Expense> = emptyList()
+
                 // Collect expenses
                 expenseRepository.getExpenses().collect { result ->
                     result.fold(
-                        onSuccess = { expenses ->
+                        onSuccess = { expenseList ->
+                            expenses = expenseList
+
                             // Generate budget report
                             val budgetReport = budgetAnalyzer.analyzeBudget(
                                 expenses = expenses,
                                 monthlyIncome = _uiState.value.monthlyIncome
                             )
 
-                            // Get chart data
+                            // Get chart data (these are suspend functions)
                             val pieChartData = expenseRepository.getCategoryBreakdownForChart()
                             val lineChartData = expenseRepository.getDailySpendingData()
 

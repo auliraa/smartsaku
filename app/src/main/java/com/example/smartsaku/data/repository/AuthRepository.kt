@@ -4,20 +4,40 @@ import android.content.Context
 import com.example.smartsaku.data.auth.GoogleSignInService
 import com.example.smartsaku.data.auth.GoogleSignInResult
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.tasks.await
 
 class AuthRepository(
     private val context: Context? = null
 ) {
-    // Simple in-memory storage for now - in production you'd use SharedPreferences
-    private var isLoggedIn = false
-    private var currentUserId: String? = null
-    private var currentUserEmail: String? = null
+
+    private val firebaseAuth = FirebaseAuth.getInstance()
+
+    companion object {
+        // Shared singleton state across all instances
+        private var isLoggedIn = false
+        private var currentUserId: String? = null
+        private var currentUserEmail: String? = null
+
+        // Initialize with test user for development
+        fun initializeTestUser() {
+            isLoggedIn = true
+            currentUserId = "00000000-0000-0000-0000-000000000001"
+            currentUserEmail = "test@smartsaku.app"
+        }
+    }
 
     suspend fun signOut(): Result<Unit> {
-        isLoggedIn = false
-        currentUserId = null
-        currentUserEmail = null
-        return Result.success(Unit)
+        try {
+            firebaseAuth.signOut()
+            isLoggedIn = false
+            currentUserId = null
+            currentUserEmail = null
+            return Result.success(Unit)
+        } catch (e: Exception) {
+            return Result.failure(e)
+        }
     }
 
     fun isUserLoggedIn(): Boolean {
@@ -25,11 +45,13 @@ class AuthRepository(
     }
 
     fun getCurrentUserId(): String? {
-        return currentUserId
+        // Check Firebase Auth first, then fall back to local state
+        return firebaseAuth.currentUser?.uid ?: currentUserId
     }
 
     fun getCurrentUserEmail(): String? {
-        return currentUserEmail
+        // Check Firebase Auth first, then fall back to local state
+        return firebaseAuth.currentUser?.email ?: currentUserEmail
     }
 
     suspend fun signInWithGoogle(): Result<Unit> {
@@ -55,25 +77,28 @@ class AuthRepository(
     }
 
     suspend fun handleGoogleSignInAccount(account: GoogleSignInAccount?): Result<Unit> {
-        return if (context != null && account != null) {
-            val googleSignInService = GoogleSignInService(context)
-            when (val result = googleSignInService.handleSignInResult(account)) {
-                is GoogleSignInResult.Success -> {
+        return try {
+            if (account?.idToken != null) {
+                // Sign in to Firebase with the Google ID token
+                val credential = GoogleAuthProvider.getCredential(account.idToken, null)
+                val authResult = firebaseAuth.signInWithCredential(credential).await()
 
+                val firebaseUser = authResult.user
+                if (firebaseUser != null) {
+                    // Update local state
                     isLoggedIn = true
-                    currentUserId = result.data.userId
-                    currentUserEmail = result.data.username
+                    currentUserId = firebaseUser.uid
+                    currentUserEmail = firebaseUser.email
+
                     Result.success(Unit)
+                } else {
+                    Result.failure(Exception("Firebase authentication failed"))
                 }
-                is GoogleSignInResult.Error -> {
-                    Result.failure(Exception(result.message))
-                }
-                is GoogleSignInResult.Cancelled -> {
-                    Result.failure(Exception("Google Sign-In was cancelled"))
-                }
+            } else {
+                Result.failure(Exception("Google ID token is null"))
             }
-        } else {
-            Result.failure(Exception("Invalid account or context"))
+        } catch (e: Exception) {
+            Result.failure(Exception("Firebase sign-in failed: ${e.message}"))
         }
     }
 
