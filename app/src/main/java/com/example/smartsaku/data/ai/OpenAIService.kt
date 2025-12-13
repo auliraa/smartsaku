@@ -7,7 +7,7 @@ import com.aallam.openai.api.chat.ChatMessage
 import com.aallam.openai.api.chat.ChatRole
 import com.aallam.openai.api.model.ModelId
 import com.aallam.openai.client.OpenAI
-import com.example.smartsaku.domain.model.Expense
+import com.example.smartsaku.domain.model.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.util.UUID
@@ -53,6 +53,7 @@ class OpenAIService(
 
             val expense = Expense(
                 id = UUID.randomUUID().toString(),
+                userId = "", // Will be set by repository
                 amount = aiResponse.amount ?: 0.0,
                 category = aiResponse.category ?: "Lainnya",
                 note = text
@@ -102,6 +103,179 @@ class OpenAIService(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    override suspend fun generateBudgetRecommendations(budgetReport: BudgetReport): Result<List<BudgetRecommendation>> {
+        return try {
+            val prompt = buildBudgetRecommendationPrompt(budgetReport)
+            val response = openAI.chatCompletion(
+                ChatCompletionRequest(
+                    model = ModelId("gpt-3.5-turbo"),
+                    messages = listOf(
+                        ChatMessage(
+                            role = ChatRole.System,
+                            content = BUDGET_RECOMMENDATION_SYSTEM_PROMPT
+                        ),
+                        ChatMessage(
+                            role = ChatRole.User,
+                            content = prompt
+                        )
+                    ),
+                    temperature = 0.5,
+                    maxTokens = 500
+                )
+            )
+
+            val content = response.choices.firstOrNull()?.message?.content
+            if (content.isNullOrBlank()) {
+                return Result.success(emptyList())
+            }
+
+            val aiResponse = json.decodeFromString<AIRecommendationResponse>(content)
+            val recommendations = aiResponse.recommendations.map { item ->
+                val priority = when (item.priority.uppercase()) {
+                    "HIGH" -> RecommendationPriority.HIGH
+                    "MEDIUM" -> RecommendationPriority.MEDIUM
+                    "LOW" -> RecommendationPriority.LOW
+                    else -> RecommendationPriority.MEDIUM
+                }
+                BudgetRecommendation(
+                    title = item.title,
+                    description = item.description,
+                    priority = priority,
+                    suggestedAction = item.suggestedAction
+                )
+            }
+            Result.success(recommendations)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun categorizeBudgetType(categoryName: String): Result<BudgetType> {
+        return try {
+            val prompt = buildCategorizationPrompt(categoryName)
+            val response = openAI.chatCompletion(
+                ChatCompletionRequest(
+                    model = ModelId("gpt-3.5-turbo"),
+                    messages = listOf(
+                        ChatMessage(
+                            role = ChatRole.System,
+                            content = CATEGORIZATION_SYSTEM_PROMPT
+                        ),
+                        ChatMessage(
+                            role = ChatRole.User,
+                            content = prompt
+                        )
+                    ),
+                    temperature = 0.1,
+                    maxTokens = 50
+                )
+            )
+
+            val content = response.choices.firstOrNull()?.message?.content?.uppercase()
+            val budgetType = when {
+                content?.contains("NEEDS") == true -> BudgetType.NEEDS
+                content?.contains("WANTS") == true -> BudgetType.WANTS
+                content?.contains("SAVINGS") == true -> BudgetType.SAVINGS
+                else -> BudgetType.WANTS // Default fallback
+            }
+
+            Result.success(budgetType)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun generateFinancialInsights(
+        totalIncome: Double,
+        totalExpenses: Double,
+        budgetAllocations: Map<BudgetType, BudgetAllocation>,
+        monthlyTrend: List<MonthlyData>
+    ): Result<String> {
+        return try {
+            val prompt = buildFinancialInsightsPrompt(totalIncome, totalExpenses, budgetAllocations, monthlyTrend)
+            val response = openAI.chatCompletion(
+                ChatCompletionRequest(
+                    model = ModelId("gpt-3.5-turbo"),
+                    messages = listOf(
+                        ChatMessage(
+                            role = ChatRole.System,
+                            content = FINANCIAL_INSIGHTS_SYSTEM_PROMPT
+                        ),
+                        ChatMessage(
+                            role = ChatRole.User,
+                            content = prompt
+                        )
+                    ),
+                    temperature = 0.7,
+                    maxTokens = 300
+                )
+            )
+
+            val content = response.choices.firstOrNull()?.message?.content
+                ?: "Analisis keuangan Anda sedang dalam proses. Silakan coba lagi nanti."
+
+            Result.success(content)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun buildBudgetRecommendationPrompt(budgetReport: BudgetReport): String {
+        val allocationsText = budgetReport.budgetAllocations.map { (type, allocation) ->
+            "${type.displayName}: ${(allocation.percentage * 100).toInt()}% dari target ${(type.percentage * 100).toInt()}%"
+        }.joinToString("\n")
+
+        return """
+        Analisis laporan keuangan berikut dan berikan 3-5 rekomendasi:
+
+        Total Pendapatan: Rp ${String.format("%,.0f", budgetReport.totalIncome)}
+        Total Pengeluaran: Rp ${String.format("%,.0f", budgetReport.totalExpenses)}
+
+        Alokasi Budget (Target vs Aktual):
+        $allocationsText
+
+        Kategori tertinggi: ${budgetReport.categoryBreakdown.entries.maxByOrNull { it.value }?.key?.displayName ?: "N/A"}
+
+        Berikan rekomendasi dalam format JSON.
+        """.trimIndent()
+    }
+
+    private fun buildCategorizationPrompt(categoryName: String): String {
+        return """
+        Kategorikan "$categoryName" ke dalam salah satu dari:
+        - NEEDS: Kebutuhan pokok (makanan, transportasi, utilitas, kesehatan, tempat tinggal)
+        - WANTS: Keinginan (hiburan, shopping, hobi, makan di luar)
+        - SAVINGS: Tabungan atau investasi
+
+        Jawab hanya dengan: NEEDS, WANTS, atau SAVINGS
+        """.trimIndent()
+    }
+
+    private fun buildFinancialInsightsPrompt(
+        totalIncome: Double,
+        totalExpenses: Double,
+        budgetAllocations: Map<BudgetType, BudgetAllocation>,
+        monthlyTrend: List<MonthlyData>
+    ): String {
+        val savingsRate = (1 - (totalExpenses / totalIncome)) * 100
+        val trendText = if (monthlyTrend.size >= 2) {
+            val current = monthlyTrend.last().totalSpent
+            val previous = monthlyTrend[monthlyTrend.size - 2].totalSpent
+            val change = ((current - previous) / previous) * 100
+            "Pengeluaran ${if (change > 0) "naik" else "turun"} ${kotlin.math.abs(change).toInt()}% dari bulan lalu"
+        } else "Data trend tidak tersedia"
+
+        return """
+        Berikan insight keuangan berdasarkan data:
+        - Pendapatan: Rp ${String.format("%,.0f", totalIncome)}
+        - Pengeluaran: Rp ${String.format("%,.0f", totalExpenses)}
+        - Tingkat tabungan: ${savingsRate.toInt()}%
+        - Trend: $trendText
+
+        Berikan insight dalam 2-3 kalimat yang memotivasi dan memberikan nasihat praktis.
+        """.trimIndent()
     }
 
     private fun buildExpenseParsingPrompt(text: String): String {
@@ -191,6 +365,48 @@ class OpenAIService(
         - Singkat tapi informatif
         - Sesekali berikan motivasi atau pujian
         """
+
+        private const val BUDGET_RECOMMENDATION_SYSTEM_PROMPT = """
+        Kamu adalah analis keuangan yang ahli dalam memberikan rekomendasi budget berdasarkan aturan 50/30/20:
+        - 50% untuk kebutuhan (NEEDS)
+        - 30% untuk keinginan (WANTS)
+        - 20% untuk tabungan (SAVINGS)
+
+        Berikan rekomendasi yang:
+        - Praktis dan dapat diimplementasikan
+        - Sesuai dengan kondisi keuangan Indonesia
+        - Memotivasi kebiasaan keuangan yang sehat
+
+        Format respons JSON:
+        {
+          "recommendations": [
+            {
+              "title": string,
+              "description": string,
+              "priority": "HIGH|MEDIUM|LOW",
+              "suggestedAction": string
+            }
+          ]
+        }
+        """
+
+        private const val CATEGORIZATION_SYSTEM_PROMPT = """
+        Kamu adalah sistem kategorisasi yang akurat untuk mengklasifikasikan pengeluaran berdasarkan aturan 50/30/20.
+
+        NEEDS (Kebutuhan): makanan dasar, transportasi kerja, utilitas, kesehatan, sewa/cicilan rumah
+        WANTS (Keinginan): hiburan, makan restoran, shopping non-esensial, hobi, travel
+        SAVINGS (Tabungan): investasi, dana darurat, pembayaran hutang, tabungan masa depan
+        """
+
+        private const val FINANCIAL_INSIGHTS_SYSTEM_PROMPT = """
+        Kamu adalah konselor keuangan yang memberikan insights yang memotivasi dan praktis.
+
+        Fokus pada:
+        - Memberikan perspektif positif
+        - Nasihat yang actionable
+        - Motivasi untuk mencapai tujuan keuangan
+        - Bahasa yang mudah dipahami
+        """
     }
 
     @SuppressLint("UnsafeOptInUsageError")
@@ -201,5 +417,18 @@ class OpenAIService(
         val category: String? = null,
         val confidence: Double? = null,
         val reasoning: String? = null
+    )
+
+    @Serializable
+    private data class AIRecommendationResponse(
+        val recommendations: List<AIRecommendationItem>
+    )
+
+    @Serializable
+    private data class AIRecommendationItem(
+        val title: String,
+        val description: String,
+        val priority: String,
+        val suggestedAction: String
     )
 }

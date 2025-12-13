@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    TestNavigationWithNavLib()
+                    NavLib()
                 }
             }
         }
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun TestNavigationWithNavLib() {
+fun NavLib() {
     val navController = rememberNavController()
 
     NavHost(

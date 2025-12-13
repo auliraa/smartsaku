@@ -129,9 +129,9 @@ fun SimpleOnboardingScreen(
 ) {
     val isDarkMode = isSystemInDarkTheme()
     val onboardingImage = if (isDarkMode) {
-        R.drawable.onboarding_dark
+        R.drawable.animate_dark
     } else {
-        R.drawable.onboarding_light
+        R.drawable.animate_light
     }
 
     Box(

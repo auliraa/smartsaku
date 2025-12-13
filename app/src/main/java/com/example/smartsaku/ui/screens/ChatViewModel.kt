@@ -7,7 +7,7 @@ import com.example.smartsaku.BuildConfig
 import com.example.smartsaku.data.ai.AIService
 import com.example.smartsaku.data.ai.OpenAIService
 import com.example.smartsaku.data.ocr.OCRService
-import com.example.smartsaku.data.repository.ExpenseRepository
+import com.example.smartsaku.data.repository.SupabaseExpenseRepository
 import com.example.smartsaku.domain.model.Expense
 import com.example.smartsaku.domain.model.Message
 import kotlinx.coroutines.delay
@@ -20,7 +20,7 @@ import java.util.Locale
 import java.util.UUID
 
 class ChatViewModel(
-    private val expenseRepository: ExpenseRepository = ExpenseRepository(),
+    private val expenseRepository: SupabaseExpenseRepository = SupabaseExpenseRepository(),
     private val aiService: AIService? = if (BuildConfig.OPENAI_API_KEY.isNotBlank())
         OpenAIService(BuildConfig.OPENAI_API_KEY) else null,
     private val ocrService: OCRService = OCRService()
@@ -148,6 +148,7 @@ class ChatViewModel(
 
         return Expense(
             id = UUID.randomUUID().toString(),
+            userId = "", // Will be set by repository
             amount = amount,
             category = category,
             note = text

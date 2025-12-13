@@ -88,7 +88,7 @@ fun ChatScreen(
                     Text(
                         text = "Today",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = colorResource(R.color.text_secondary)
+                            color = colorResource(R.color.text_secondary),
                         )
                     )
                 }
