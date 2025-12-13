@@ -11,6 +11,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import com.google.firebase.Timestamp
+import java.time.Instant
+import java.time.ZoneId
 
 data class FirestoreExpense(
     val amount: Double = 0.0,
@@ -35,11 +37,34 @@ data class FirestoreUser(
 
 class FirestoreExpenseRepository {
 
-    private val firestore = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance()
+    private val firestore: FirebaseFirestore by lazy {
+        try {
+            FirebaseFirestore.getInstance()
+        } catch (e: Exception) {
+            throw Exception("Failed to initialize Firestore: ${e.message}", e)
+        }
+    }
+
+    private val auth: FirebaseAuth by lazy {
+        try {
+            FirebaseAuth.getInstance()
+        } catch (e: Exception) {
+            throw Exception("Failed to initialize Firebase Auth: ${e.message}", e)
+        }
+    }
 
     private fun getCurrentUserId(): String {
         return auth.currentUser?.uid ?: "anonymous"
+    }
+
+    private fun timestampToISOString(timestamp: Timestamp): String {
+        return try {
+            val instant = Instant.ofEpochSecond(timestamp.seconds, timestamp.nanoseconds.toLong())
+            val localDateTime = LocalDateTime.ofInstant(instant, ZoneId.systemDefault())
+            localDateTime.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+        } catch (e: Exception) {
+            LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+        }
     }
 
     private fun getExpensesCollection() = firestore.collection("expenses")
@@ -92,7 +117,6 @@ class FirestoreExpenseRepository {
                 // Return existing category ID
                 existingCategories.documents.first().id
             } else {
-                // Create new category
                 val newCategory = FirestoreCategory(
                     name = categoryName,
                     createdAt = Timestamp.now()
@@ -101,7 +125,6 @@ class FirestoreExpenseRepository {
                 docRef.id
             }
         } catch (e: Exception) {
-            // If category creation fails, create a default category
             "default-category"
         }
     }
@@ -152,7 +175,6 @@ class FirestoreExpenseRepository {
         try {
             val snapshot = getExpensesCollection()
                 .whereEqualTo("userId", getCurrentUserId())
-                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .get()
                 .await()
 
@@ -171,10 +193,10 @@ class FirestoreExpenseRepository {
                         amount = firestoreExpense.amount,
                         category = categoryName,
                         note = firestoreExpense.name,
-                        createdAt = firestoreExpense.createdAt.toDate().toString()
+                        createdAt = timestampToISOString(firestoreExpense.createdAt)
                     )
                 } else null
-            }
+            }.sortedByDescending { it.createdAt } // Sort by date in code to avoid composite index
 
             emit(Result.success(expenses))
         } catch (e: Exception) {
@@ -319,7 +341,7 @@ class FirestoreExpenseRepository {
                         amount = firestoreExpense.amount,
                         category = categoryName,
                         note = firestoreExpense.name,
-                        createdAt = firestoreExpense.createdAt.toDate().toString()
+                        createdAt = timestampToISOString(firestoreExpense.createdAt)
                     )
                 } else null
             }.filter { expense ->
@@ -336,7 +358,6 @@ class FirestoreExpenseRepository {
         return try {
             val snapshot = getExpensesCollection()
                 .whereEqualTo("userId", getCurrentUserId())
-                .orderBy("createdAt", Query.Direction.ASCENDING)
                 .get()
                 .await()
 
@@ -357,7 +378,7 @@ class FirestoreExpenseRepository {
                         amount = firestoreExpense.amount,
                         category = categoryName,
                         note = firestoreExpense.name,
-                        createdAt = firestoreExpense.createdAt.toDate().toString()
+                        createdAt = timestampToISOString(firestoreExpense.createdAt)
                     )
                 } else null
             }
@@ -415,7 +436,6 @@ class FirestoreExpenseRepository {
         return try {
             val snapshot = getExpensesCollection()
                 .whereEqualTo("userId", getCurrentUserId())
-                .orderBy("createdAt", Query.Direction.ASCENDING)
                 .get()
                 .await()
 
@@ -428,7 +448,7 @@ class FirestoreExpenseRepository {
                         amount = firestoreExpense.amount,
                         category = "", // Category name not needed for daily data
                         note = firestoreExpense.name,
-                        createdAt = firestoreExpense.createdAt.toDate().toString()
+                        createdAt = timestampToISOString(firestoreExpense.createdAt)
                     )
                 } else null
             }

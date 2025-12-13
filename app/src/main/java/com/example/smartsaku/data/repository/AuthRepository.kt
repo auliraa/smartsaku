@@ -30,10 +30,32 @@ class AuthRepository(
 
     suspend fun signOut(): Result<Unit> {
         try {
+            // Sign out from Firebase
             firebaseAuth.signOut()
+
+            // Sign out from Google if context is available
+            if (context != null) {
+                val googleSignInService = GoogleSignInService(context)
+                when (val result = googleSignInService.signOut()) {
+                    is GoogleSignInResult.Success -> {
+                        // Google sign-out successful
+                    }
+                    is GoogleSignInResult.Error -> {
+                        // Log the error but don't fail the entire operation
+                        // since Firebase sign-out was successful
+                        println("Google sign-out failed: ${result.message}")
+                    }
+                    is GoogleSignInResult.Cancelled -> {
+                        println("Google sign-out was cancelled")
+                    }
+                }
+            }
+
+            // Clear local state
             isLoggedIn = false
             currentUserId = null
             currentUserEmail = null
+
             return Result.success(Unit)
         } catch (e: Exception) {
             return Result.failure(e)

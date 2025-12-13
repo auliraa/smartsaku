@@ -31,10 +31,18 @@ import com.example.smartsaku.ui.theme.SmartsakuTheme
 import androidx.compose.foundation.background
 import androidx.compose.ui.res.colorResource
 import androidx.compose.foundation.layout.Arrangement
+import com.google.firebase.FirebaseApp
+import com.example.smartsaku.data.repository.AuthRepository
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Initialize Firebase
+        FirebaseApp.initializeApp(this)
+
         enableEdgeToEdge()
         setContent {
             SmartsakuTheme {
@@ -52,6 +60,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun NavLib() {
     val navController = rememberNavController()
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val authRepository = AuthRepository(context)
 
     NavHost(
         navController = navController,
@@ -72,7 +83,19 @@ fun NavLib() {
 
         composable("home") {
             ChatWithDrawerScreen(
-                onSignOut = { navController.navigate("welcome") },
+                onSignOut = {
+                    scope.launch {
+                        // Properly sign out from Firebase and clear session
+                        authRepository.signOut()
+                        // Navigate to welcome screen after successful logout
+                        navController.navigate("welcome") {
+                            // Clear the entire back stack so user can't go back to authenticated screens
+                            popUpTo(0) {
+                                inclusive = true
+                            }
+                        }
+                    }
+                },
                 onNavigateToScanReceipt = { navController.navigate("scan_receipt") },
                 onNavigateToReport = { navController.navigate("report") },
                 onNavigateToProfile = { navController.navigate("profile") },

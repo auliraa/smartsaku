@@ -57,6 +57,52 @@ class GoogleSignInService(private val context: Context) {
         }
     }
 
+    suspend fun signOut(): GoogleSignInResult {
+        return try {
+            Log.d(TAG, "Signing out from Google")
+            suspendCancellableCoroutine { continuation ->
+                googleSignInClient.signOut()
+                    .addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            Log.d(TAG, "Google sign-out successful")
+                            continuation.resume(GoogleSignInResult.Success(
+                                data = GoogleUserInfo("", null, null, "")
+                            ))
+                        } else {
+                            Log.e(TAG, "Google sign-out failed: ${task.exception?.message}")
+                            continuation.resume(GoogleSignInResult.Error("Sign-out failed: ${task.exception?.message}"))
+                        }
+                    }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error during Google sign-out: ${e.message}", e)
+            GoogleSignInResult.Error("Sign-out failed: ${e.message}")
+        }
+    }
+
+    suspend fun revokeAccess(): GoogleSignInResult {
+        return try {
+            Log.d(TAG, "Revoking Google access")
+            suspendCancellableCoroutine { continuation ->
+                googleSignInClient.revokeAccess()
+                    .addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            Log.d(TAG, "Google access revoked successfully")
+                            continuation.resume(GoogleSignInResult.Success(
+                                data = GoogleUserInfo("", null, null, "")
+                            ))
+                        } else {
+                            Log.e(TAG, "Google access revocation failed: ${task.exception?.message}")
+                            continuation.resume(GoogleSignInResult.Error("Revoke access failed: ${task.exception?.message}"))
+                        }
+                    }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error during Google access revocation: ${e.message}", e)
+            GoogleSignInResult.Error("Revoke access failed: ${e.message}")
+        }
+    }
+
     companion object {
         private const val TAG = "GoogleSignInService"
     }

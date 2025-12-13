@@ -19,16 +19,47 @@ data class ReportUiState(
     val error: String? = null
 )
 
-class ReportViewModel(
-    private val expenseRepository: FirestoreExpenseRepository = FirestoreExpenseRepository(),
-    private val budgetAnalyzer: BudgetAnalyzer = BudgetAnalyzer()
-) : ViewModel() {
+class ReportViewModel : ViewModel() {
+
+    // Lazy initialization to avoid crashes during construction
+    private val expenseRepository: FirestoreExpenseRepository by lazy { FirestoreExpenseRepository() }
+    private val budgetAnalyzer: BudgetAnalyzer by lazy { BudgetAnalyzer() }
 
     private val _uiState = MutableStateFlow(ReportUiState())
     val uiState: StateFlow<ReportUiState> = _uiState.asStateFlow()
 
     init {
-        loadReportData()
+        // Don't load data immediately - wait for explicit call
+        _uiState.value = _uiState.value.copy(isLoading = false)
+    }
+
+    fun initializeData() {
+        // Call this after the screen is fully loaded
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
+            try {
+                // Add longer delay to ensure Firebase is completely ready
+                kotlinx.coroutines.delay(1000)
+
+                // Try to access repository - this will trigger lazy initialization
+                println("Attempting to initialize Firebase repository...")
+
+                // Test if Firebase services are available
+                val testResult = expenseRepository.getExpenses()
+
+                // If we get here, Firebase is working
+                loadReportData()
+
+            } catch (e: Exception) {
+                println("Error initializing ReportViewModel: ${e.message}")
+                e.printStackTrace()
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = "Error initializing Firebase services: ${e.message}"
+                )
+            }
+        }
     }
 
     fun loadReportData() {
@@ -36,31 +67,41 @@ class ReportViewModel(
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
             try {
+                // Add small delay to ensure Firebase is ready
+                kotlinx.coroutines.delay(100)
+
                 // Get all data first
                 var expenses: List<Expense> = emptyList()
 
-                // Collect expenses
+                // Collect expenses with additional error handling
                 expenseRepository.getExpenses().collect { result ->
                     result.fold(
                         onSuccess = { expenseList ->
-                            expenses = expenseList
+                            try {
+                                expenses = expenseList
 
-                            // Generate budget report
-                            val budgetReport = budgetAnalyzer.analyzeBudget(
-                                expenses = expenses,
-                                monthlyIncome = _uiState.value.monthlyIncome
-                            )
+                                // Generate budget report
+                                val budgetReport = budgetAnalyzer.analyzeBudget(
+                                    expenses = expenses,
+                                    monthlyIncome = _uiState.value.monthlyIncome
+                                )
 
-                            // Get chart data (these are suspend functions)
-                            val pieChartData = expenseRepository.getCategoryBreakdownForChart()
-                            val lineChartData = expenseRepository.getDailySpendingData()
+                                // Get chart data (these are suspend functions)
+                                val pieChartData = expenseRepository.getCategoryBreakdownForChart()
+                                val lineChartData = expenseRepository.getDailySpendingData()
 
-                            _uiState.value = _uiState.value.copy(
-                                isLoading = false,
-                                budgetReport = budgetReport,
-                                pieChartData = pieChartData,
-                                lineChartData = lineChartData
-                            )
+                                _uiState.value = _uiState.value.copy(
+                                    isLoading = false,
+                                    budgetReport = budgetReport,
+                                    pieChartData = pieChartData,
+                                    lineChartData = lineChartData
+                                )
+                            } catch (e: Exception) {
+                                _uiState.value = _uiState.value.copy(
+                                    isLoading = false,
+                                    error = "Gagal memproses data laporan: ${e.message}"
+                                )
+                            }
                         },
                         onFailure = { exception ->
                             _uiState.value = _uiState.value.copy(
@@ -81,8 +122,48 @@ class ReportViewModel(
 
     fun updateMonthlyIncome(newIncome: Double) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(monthlyIncome = newIncome)
-            loadReportData() // Refresh with new income
+            // Only update if the income actually changed significantly
+            val currentIncome = _uiState.value.monthlyIncome
+            if (kotlin.math.abs(newIncome - currentIncome) > 1000) { // Only update if difference > 1000
+                _uiState.value = _uiState.value.copy(monthlyIncome = newIncome)
+
+                // Don't reload all data, just regenerate the budget report
+                val currentState = _uiState.value
+                if (currentState.budgetReport != null) {
+                    try {
+                        // Get current expenses from the repository without reloading
+                        val currentExpenses = getCurrentExpenseList()
+
+                        // Regenerate budget report with new income
+                        val updatedBudgetReport = budgetAnalyzer.analyzeBudget(
+                            expenses = currentExpenses,
+                            monthlyIncome = newIncome
+                        )
+
+                        _uiState.value = _uiState.value.copy(
+                            budgetReport = updatedBudgetReport
+                        )
+                    } catch (e: Exception) {
+                        // If anything fails, fall back to full reload
+                        loadReportData()
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun getCurrentExpenseList(): List<Expense> {
+        return try {
+            var expenses: List<Expense> = emptyList()
+            expenseRepository.getExpenses().collect { result ->
+                result.fold(
+                    onSuccess = { expenseList -> expenses = expenseList },
+                    onFailure = { /* Use empty list */ }
+                )
+            }
+            expenses
+        } catch (e: Exception) {
+            emptyList()
         }
     }
 

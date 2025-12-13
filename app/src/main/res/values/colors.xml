@@ -5,6 +5,32 @@
     <color name="primary_blue_dark">#052FC5</color>
     <color name="primary_blue_light">#3A65F6</color>
 
+    <!-- Primary Blue Tints and Shades from Design System -->
+    <color name="blue_tint_90">#EFFEDF</color>
+    <color name="blue_tint_80">#E4FDC2</color>
+    <color name="blue_tint_70">#D7FCB1</color>
+    <color name="blue_tint_60">#C9FB96</color>
+    <color name="blue_tint_50">#BCFA75</color>
+    <color name="blue_tint_base">#AEF9BA</color>
+    <color name="blue_shade_10">#91D056</color>
+    <color name="blue_shade_20">#74A640</color>
+    <color name="blue_shade_30">#577D38</color>
+    <color name="blue_shade_40">#3A5329</color>
+    <color name="blue_shade_50">#233219</color>
+
+    <!-- Alternative Blue Scale -->
+    <color name="primary_tint_90">#CDDF70</color>
+    <color name="primary_tint_80">#ABBDF2</color>
+    <color name="primary_tint_70">#819CF1</color>
+    <color name="primary_tint_60">#577AE6</color>
+    <color name="primary_tint_50">#2D59E7</color>
+    <color name="primary_base">#0338E2</color>
+    <color name="primary_shade_10">#032FB6</color>
+    <color name="primary_shade_20">#022597</color>
+    <color name="primary_shade_30">#021C78</color>
+    <color name="primary_shade_40">#01134B</color>
+    <color name="primary_shade_50">#010B21</color>
+
     <!-- Secondary Colors -->
     <color name="accent_green">#7DD87A</color>
     <color name="accent_green_light">#95E593</color>

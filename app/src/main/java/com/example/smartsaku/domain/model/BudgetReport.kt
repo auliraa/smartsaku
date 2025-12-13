@@ -73,7 +73,7 @@ enum class PeriodType {
     WEEKLY, MONTHLY, QUARTERLY, YEARLY
 }
 
-// Chart data models
+// Chart data models (UI-only, not serializable)
 data class PieChartData(
     val label: String,
     val value: Double,

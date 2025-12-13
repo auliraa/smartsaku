@@ -163,7 +163,7 @@ fun SimpleOnboardingScreen(
                         .padding(bottom = 16.dp)
                 ) {
                     TypewriterText(
-                        text = "Hindari pengeluaran yang kelewat!",
+                        text = "Hindari pengeluaran yang terlewat!",
                         style = MaterialTheme.typography.headlineLarge.copy(
                             color = colorResource(R.color.text_primary),
                             fontWeight = FontWeight.SemiBold,
@@ -187,7 +187,7 @@ fun SimpleOnboardingScreen(
                     textAlign = TextAlign.Start,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 24.dp)
+                        .padding(bottom = 32.dp)
                 )
 
                 Button(

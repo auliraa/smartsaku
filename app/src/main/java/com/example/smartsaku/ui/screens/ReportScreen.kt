@@ -3,7 +3,6 @@ package com.example.smartsaku.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -12,8 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,13 +29,24 @@ fun ReportScreen(
     modifier: Modifier = Modifier,
     viewModel: ReportViewModel = viewModel()
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+
+    // Tab state for chart navigation
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Categories", "Trends", "Budget")
+
+    // Initialize data after UI is loaded
+    LaunchedEffect(Unit) {
+        viewModel.initializeData()
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(colorResource(R.color.background_light)),
     ) {
+        // Top App Bar
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colorResource(R.color.background_light),
@@ -61,7 +69,7 @@ fun ReportScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
-                    text = "Laporan Keuangan",
+                    text = "Financial Reports",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = colorResource(R.color.text_primary)
@@ -70,15 +78,53 @@ fun ReportScreen(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                IconButton(
-                    onClick = { viewModel.refreshData() }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh",
-                        tint = colorResource(R.color.text_primary)
+                // Period selector
+                Row {
+                    FilterChip(
+                        onClick = { /* Week filter */ },
+                        label = { Text("Week", fontSize = 12.sp) },
+                        selected = false,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+                    FilterChip(
+                        onClick = { /* Month filter */ },
+                        label = { Text("Month", fontSize = 12.sp) },
+                        selected = true,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+                    FilterChip(
+                        onClick = { /* Year filter */ },
+                        label = { Text("Year", fontSize = 12.sp) },
+                        selected = false
                     )
                 }
+            }
+        }
+
+        // Tab Row
+        TabRow(
+            selectedTabIndex = selectedTabIndex,
+            modifier = Modifier.fillMaxWidth(),
+            containerColor = colorResource(R.color.background_light),
+            contentColor = colorResource(R.color.primary_blue)
+        ) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = selectedTabIndex == index,
+                    onClick = { selectedTabIndex = index },
+                    text = {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = if (selectedTabIndex == index) FontWeight.SemiBold else FontWeight.Normal
+                            ),
+                            color = if (selectedTabIndex == index)
+                                colorResource(R.color.primary_blue)
+                            else
+                                colorResource(R.color.text_secondary)
+                        )
+                    }
+                )
             }
         }
 
@@ -96,7 +142,7 @@ fun ReportScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Memuat laporan keuangan...",
+                            text = "Loading financial data...",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colorResource(R.color.text_secondary)
                         )
@@ -116,7 +162,7 @@ fun ReportScreen(
                             imageVector = Icons.Default.Error,
                             contentDescription = "Error",
                             modifier = Modifier.size(48.dp),
-                            tint = Color(0xFFE53E3E)
+                            tint = colorResource(R.color.error_red)
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
@@ -132,69 +178,222 @@ fun ReportScreen(
                                 viewModel.refreshData()
                             }
                         ) {
-                            Text("Coba Lagi")
+                            Text("Try Again")
                         }
                     }
                 }
             }
 
             else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(16.dp)
+                // Tab content
+                when (selectedTabIndex) {
+                    0 -> CategoriesTab(
+                        pieChartData = uiState.pieChartData,
+                        totalExpenses = viewModel.getTotalExpenses(),
+                        budgetReport = uiState.budgetReport
+                    )
+                    1 -> TrendsTab(
+                        lineChartData = uiState.lineChartData
+                    )
+                    2 -> BudgetTab(
+                        budgetReport = uiState.budgetReport,
+                        onIncomeUpdate = { viewModel.updateMonthlyIncome(it) },
+                        getBudgetAllocations = { viewModel.getBudgetAllocations() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Tab Components
+@Composable
+private fun CategoriesTab(
+    pieChartData: List<PieChartData>,
+    totalExpenses: Double,
+    budgetReport: BudgetReport?
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(vertical = 24.dp)
+    ) {
+        // Large Pie Chart
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(280.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                PieChart(
+                    data = pieChartData,
+                    centerTitle = "Total",
+                    centerValue = "Rp ${String.format("%,.0f", totalExpenses)}",
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+
+        item {
+            Text(
+                text = "Spending Categories",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colorResource(R.color.text_primary),
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+        }
+
+        // Category breakdown
+        items(pieChartData.chunked(2)) { rowItems ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp), // Fixed row height
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                rowItems.forEach { item ->
+                    CategoryCard(
+                        category = item.label,
+                        amount = item.value,
+                        percentage = ((item.value / totalExpenses) * 100).toInt(),
+                        color = item.color,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight() // Fill the row height
+                    )
+                }
+                // Fill remaining space if odd number of items
+                repeat(2 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrendsTab(
+    lineChartData: List<LineChartData>
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+    ) {
+        // Large Line Chart
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp)
+            ) {
+                LineChart(
+                    data = lineChartData,
+                    title = "Daily Spending Trend",
+                    lineColor = colorResource(R.color.primary_tint_60),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Trend insights
+        Text(
+            text = "Spending Insights",
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold
+            ),
+            color = colorResource(R.color.text_primary)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (lineChartData.isNotEmpty()) {
+            val avgSpending = lineChartData.map { it.value }.average()
+            val maxSpending = lineChartData.maxByOrNull { it.value }
+            val minSpending = lineChartData.minByOrNull { it.value }
+
+            InsightCard(
+                title = "Average Daily Spending",
+                value = "Rp ${String.format("%,.0f", avgSpending)}",
+                icon = Icons.Default.TrendingFlat
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            maxSpending?.let {
+                InsightCard(
+                    title = "Highest Spending Day",
+                    value = "Rp ${String.format("%,.0f", it.value)} on ${it.date}",
+                    icon = Icons.Default.TrendingUp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetTab(
+    budgetReport: BudgetReport?,
+    onIncomeUpdate: (Double) -> Unit,
+    getBudgetAllocations: () -> Map<BudgetType, BudgetAllocation>
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(vertical = 24.dp)
+    ) {
+        // Income Input Section
+        item {
+            BudgetOverviewSection(
+                budgetReport = budgetReport,
+                onIncomeUpdate = onIncomeUpdate
+            )
+        }
+
+        // 50/30/20 Progress Cards
+        if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
+            item {
+                Text(
+                    text = "50/30/20 Budget Rule",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colorResource(R.color.text_primary),
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+            }
+
+            // Render BudgetProgressCards in a grid
+            val allocations = getBudgetAllocations().entries.toList()
+            items(allocations.chunked(2)) { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Budget Overview Section
-                    item {
-                        BudgetOverviewSection(
-                            budgetReport = uiState.budgetReport,
-                            onIncomeUpdate = { viewModel.updateMonthlyIncome(it) }
+                    rowItems.forEach { (budgetType, allocation) ->
+                        BudgetProgressCard(
+                            budgetAllocation = allocation,
+                            modifier = Modifier.weight(1f)
                         )
                     }
-
-                    // 50/30/20 Progress Cards (only show when income is provided)
-                    val budgetReport = uiState.budgetReport
-                    if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
-                        item {
-                            Text(
-                                text = "Alokasi Budget 50/30/20",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colorResource(R.color.text_primary),
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
-
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                contentPadding = PaddingValues(horizontal = 4.dp)
-                            ) {
-                                items(viewModel.getBudgetAllocations().entries.toList()) { (budgetType, allocation) ->
-                                    BudgetProgressCard(
-                                        budgetAllocation = allocation,
-                                        modifier = Modifier.width(180.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Charts Section
-                    item {
-                        ChartsSection(
-                            pieChartData = uiState.pieChartData,
-                            lineChartData = uiState.lineChartData,
-                            totalExpenses = viewModel.getTotalExpenses()
-                        )
-                    }
-
-                    // AI Recommendations Section
-                    item {
-                        RecommendationsSection(
-                            recommendations = viewModel.getRecommendations(),
-                            budgetReport = uiState.budgetReport,
-                            hasIncomeData = budgetReport?.totalIncome != null && budgetReport.totalIncome > 0
-                        )
+                    // Fill remaining space if odd number of items
+                    repeat(2 - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -202,6 +401,7 @@ fun ReportScreen(
     }
 }
 
+// Helper Components
 @Composable
 private fun BudgetOverviewSection(
     budgetReport: BudgetReport?,
@@ -259,42 +459,53 @@ private fun BudgetOverviewSection(
             if (showIncomeInput) {
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = incomeText,
-                    onValueChange = { newValue ->
-                        // Only allow numbers and commas/dots
-                        val filtered = newValue.filter { it.isDigit() || it == '.' || it == ',' }
-                        incomeText = filtered
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = incomeText,
+                        onValueChange = { newValue ->
+                            // Only allow numbers and commas/dots - NO ViewModel updates here
+                            val filtered = newValue.filter { it.isDigit() || it == '.' || it == ',' }
+                            incomeText = filtered
+                        },
+                        label = { Text("Pendapatan Bulanan (Rp)") },
+                        placeholder = { Text("Contoh: 5000000") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.AttachMoney,
+                                contentDescription = "Money",
+                                tint = colorResource(R.color.primary_tint_60)
+                            )
+                        },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
 
-                        // Try to parse and update income
-                        try {
-                            val cleanValue = filtered.replace(",", "").replace(".", "")
-                            if (cleanValue.isNotEmpty()) {
-                                val income = cleanValue.toDouble()
-                                onIncomeUpdate(income)
+                    Button(
+                        onClick = {
+                            try {
+                                val cleanValue = incomeText.replace(",", "").replace(".", "")
+                                if (cleanValue.isNotEmpty()) {
+                                    val income = cleanValue.toDouble()
+                                    onIncomeUpdate(income)
+                                }
+                            } catch (e: NumberFormatException) {
+                                // Ignore invalid input
                             }
-                        } catch (e: NumberFormatException) {
-                            // Ignore invalid input
-                        }
-                    },
-                    label = { Text("Pendapatan Bulanan (Rp)") },
-                    placeholder = { Text("Contoh: 5000000") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.AttachMoney,
-                            contentDescription = "Money",
-                            tint = colorResource(R.color.primary_blue)
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        },
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    ) {
+                        Text("Apply")
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Dengan memasukkan pendapatan, Anda dapat melihat analisis budget sesuai dengan 50/30/20 rule",
+                    text = "Masukkan pendapatan dan tekan Apply untuk melihat analisis budget 50/30/20",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colorResource(R.color.primary_blue)
+                    color = colorResource(R.color.primary_tint_60)
                 )
             }
 
@@ -312,14 +523,14 @@ private fun BudgetOverviewSection(
                             label = "Pendapatan",
                             value = "Rp ${String.format("%,.0f", budgetReport.totalIncome)}",
                             icon = Icons.Default.TrendingUp,
-                            color = Color(0xFF4CAF50)
+                            color = colorResource(R.color.success_green)
                         )
 
                         FinancialMetricItem(
                             label = "Pengeluaran",
                             value = "Rp ${String.format("%,.0f", budgetReport.totalExpenses)}",
                             icon = Icons.Default.TrendingDown,
-                            color = Color(0xFFE53E3E)
+                            color = colorResource(R.color.error_red)
                         )
                     }
 
@@ -334,7 +545,7 @@ private fun BudgetOverviewSection(
                         label = "Tabungan (${savingsRate.toInt()}%)",
                         value = "Rp ${String.format("%,.0f", savingsAmount)}",
                         icon = Icons.Default.Savings,
-                        color = if (savingsAmount >= 0) Color(0xFF4CAF50) else Color(0xFFE53E3E),
+                        color = if (savingsAmount >= 0) colorResource(R.color.success_green) else colorResource(R.color.error_red),
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
@@ -343,7 +554,7 @@ private fun BudgetOverviewSection(
                         label = "Total Pengeluaran Bulan Ini",
                         value = "Rp ${String.format("%,.0f", budgetReport.totalExpenses)}",
                         icon = Icons.Default.TrendingDown,
-                        color = Color(0xFFE53E3E),
+                        color = colorResource(R.color.error_red),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -353,11 +564,147 @@ private fun BudgetOverviewSection(
 }
 
 @Composable
+private fun QuickStatCard(
+    title: String,
+    value: String,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.Bold,
+                color = color
+            )
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = colorResource(R.color.text_secondary)
+            )
+        )
+    }
+}
+
+@Composable
+private fun CategoryCard(
+    category: String,
+    amount: Double,
+    percentage: Int,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween // Distribute content evenly
+        ) {
+            // Top section: Category name with color indicator
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(color, RoundedCornerShape(6.dp))
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = category,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colorResource(R.color.text_primary),
+                    maxLines = 2, // Allow wrapping for longer category names
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
+
+            // Bottom section: Amount and percentage
+            Column {
+                Text(
+                    text = "Rp ${String.format("%,.0f", amount)}",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colorResource(R.color.text_primary)
+                )
+
+                Text(
+                    text = "$percentage%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.text_secondary)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightCard(
+    title: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colorResource(R.color.primary_tint_60),
+                modifier = Modifier.size(24.dp)
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorResource(R.color.text_secondary)
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colorResource(R.color.text_primary)
+                )
+            }
+        }
+    }
+}
+
+
+
+@Composable
 private fun FinancialMetricItem(
     label: String,
     value: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: Color,
+    color: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -390,73 +737,6 @@ private fun FinancialMetricItem(
     }
 }
 
-@Composable
-private fun ChartsSection(
-    pieChartData: List<PieChartData>,
-    lineChartData: List<LineChartData>,
-    totalExpenses: Double
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = "Analisis Pengeluaran",
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold
-            ),
-            color = colorResource(R.color.text_primary)
-        )
-
-        // Pie Chart
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "Breakdown Kategori",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                PieChart(
-                    data = pieChartData,
-                    centerTitle = "Total",
-                    centerValue = "Rp ${String.format("%,.0f", totalExpenses)}",
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-
-        // Line Chart
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                LineChart(
-                    data = lineChartData,
-                    title = "Trend Pengeluaran Harian",
-                    lineColor = colorResource(R.color.primary_blue),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun RecommendationsSection(
@@ -526,9 +806,9 @@ private fun RecommendationCard(
     modifier: Modifier = Modifier
 ) {
     val priorityColor = when (recommendation.priority) {
-        RecommendationPriority.HIGH -> Color(0xFFE53E3E)
-        RecommendationPriority.MEDIUM -> Color(0xFFFF9800)
-        RecommendationPriority.LOW -> Color(0xFF4CAF50)
+        RecommendationPriority.HIGH -> colorResource(R.color.error_red)
+        RecommendationPriority.MEDIUM -> colorResource(R.color.warning_yellow)
+        RecommendationPriority.LOW -> colorResource(R.color.success_green)
     }
 
     Card(
@@ -589,7 +869,7 @@ private fun RecommendationCard(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = FontWeight.Medium
                 ),
-                color = colorResource(R.color.primary_blue)
+                color = colorResource(R.color.primary_tint_60)
             )
         }
     }
@@ -616,7 +896,7 @@ private fun ExpenseInsightCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colorResource(R.color.primary_blue),
+                tint = colorResource(R.color.primary_tint_60),
                 modifier = Modifier.size(24.dp)
             )
 

@@ -2,10 +2,17 @@ package com.example.smartsaku.domain.model
 
 import androidx.compose.ui.graphics.Color
 
-enum class BudgetType(val percentage: Double, val displayName: String, val color: Color) {
-    NEEDS(0.50, "Kebutuhan", Color(0xFF4CAF50)), // Green
-    WANTS(0.30, "Keinginan", Color(0xFF2196F3)), // Blue
-    SAVINGS(0.20, "Tabungan", Color(0xFF9C27B0)) // Purple
+enum class BudgetType(val percentage: Double, val displayName: String) {
+    NEEDS(0.50, "Kebutuhan"),
+    WANTS(0.30, "Keinginan"),
+    SAVINGS(0.20, "Tabungan");
+
+    val color: Color
+        get() = when (this) {
+            NEEDS -> Color(0xFF4CAF50)    // Green
+            WANTS -> Color(0xFF2196F3)    // Blue
+            SAVINGS -> Color(0xFF9C27B0)  // Purple
+        }
 }
 
 enum class BudgetCategory(val budgetType: BudgetType, val displayName: String) {
