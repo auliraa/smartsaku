@@ -105,6 +105,9 @@ dependencies {
     // Google Sign-In
     implementation("com.google.android.gms:play-services-auth:20.7.0")
 
+    // Coil for image loading
+    implementation("io.coil-kt:coil-compose:2.5.0")
+
 
     // Temporarily removed due to 16KB alignment issues
     // implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")

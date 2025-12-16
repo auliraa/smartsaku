@@ -1,5 +1,6 @@
 package com.example.smartsaku.ui.screens
 
+import android.widget.Space
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,11 +34,9 @@ fun ReportScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
 
-    // Tab state for chart navigation
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Categories", "Trends", "Budget")
+    val tabs = listOf("Kategori", "Tren", "Budget")
 
-    // Initialize data after UI is loaded
     LaunchedEffect(Unit) {
         viewModel.initializeData()
     }
@@ -46,7 +46,7 @@ fun ReportScreen(
             .fillMaxSize()
             .background(colorResource(R.color.background_light)),
     ) {
-        // Top App Bar
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colorResource(R.color.background_light),
@@ -69,7 +69,7 @@ fun ReportScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
-                    text = "Financial Reports",
+                    text = "Laporan Keuangan",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = colorResource(R.color.text_primary)
@@ -78,33 +78,24 @@ fun ReportScreen(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Period selector
-                Row {
-                    FilterChip(
-                        onClick = { /* Week filter */ },
-                        label = { Text("Week", fontSize = 12.sp) },
-                        selected = false,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                    FilterChip(
-                        onClick = { /* Month filter */ },
-                        label = { Text("Month", fontSize = 12.sp) },
-                        selected = true,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                    FilterChip(
-                        onClick = { /* Year filter */ },
-                        label = { Text("Year", fontSize = 12.sp) },
-                        selected = false
-                    )
-                }
+                PeriodDropdown(
+                    selectedPeriod = uiState.selectedPeriod,
+                    onPeriodSelected = { period ->
+                        viewModel.updateSelectedPeriod(period)
+                    }
+                )
             }
         }
 
-        // Tab Row
         TabRow(
             selectedTabIndex = selectedTabIndex,
             modifier = Modifier.fillMaxWidth(),
+            indicator = { tabPositions ->
+                TabRowDefaults.Indicator(
+                    modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
+                    color = colorResource(R.color.primary_blue)
+                )
+            },
             containerColor = colorResource(R.color.background_light),
             contentColor = colorResource(R.color.primary_blue)
         ) {
@@ -119,7 +110,7 @@ fun ReportScreen(
                                 fontWeight = if (selectedTabIndex == index) FontWeight.SemiBold else FontWeight.Normal
                             ),
                             color = if (selectedTabIndex == index)
-                                colorResource(R.color.primary_blue)
+                                colorResource(R.color.text_primary)
                             else
                                 colorResource(R.color.text_secondary)
                         )
@@ -142,7 +133,7 @@ fun ReportScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Loading financial data...",
+                            text = "Loading...",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colorResource(R.color.text_secondary)
                         )
@@ -176,7 +167,11 @@ fun ReportScreen(
                             onClick = {
                                 viewModel.dismissError()
                                 viewModel.refreshData()
-                            }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colorResource(R.color.primary_blue),
+                                contentColor = colorResource(R.color.text_on_primary)
+                            )
                         ) {
                             Text("Try Again")
                         }
@@ -185,7 +180,6 @@ fun ReportScreen(
             }
 
             else -> {
-                // Tab content
                 when (selectedTabIndex) {
                     0 -> CategoriesTab(
                         pieChartData = uiState.pieChartData,
@@ -206,7 +200,6 @@ fun ReportScreen(
     }
 }
 
-// Tab Components
 @Composable
 private fun CategoriesTab(
     pieChartData: List<PieChartData>,
@@ -214,18 +207,16 @@ private fun CategoriesTab(
     budgetReport: BudgetReport?
 ) {
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 24.dp)
     ) {
-        // Large Pie Chart
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(280.dp),
+                    .height(280.dp)
+                    .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 PieChart(
@@ -233,43 +224,57 @@ private fun CategoriesTab(
                     centerTitle = "Total",
                     centerValue = "Rp ${String.format("%,.0f", totalExpenses)}",
                     modifier = Modifier.fillMaxSize()
+
                 )
             }
         }
 
-        item {
-            Text(
-                text = "Spending Categories",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colorResource(R.color.text_primary),
-                modifier = Modifier.padding(vertical = 16.dp)
-            )
-        }
 
-        // Category breakdown
-        items(pieChartData.chunked(2)) { rowItems ->
-            Row(
+        item {
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp), // Fixed row height
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    .fillParentMaxHeight(),
+                color = colorResource(R.color.background_white)
             ) {
-                rowItems.forEach { item ->
-                    CategoryCard(
-                        category = item.label,
-                        amount = item.value,
-                        percentage = ((item.value / totalExpenses) * 100).toInt(),
-                        color = item.color,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight() // Fill the row height
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                ) {
+                    Text(
+                        text = "Kategori",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = colorResource(R.color.text_primary),
+                        modifier = Modifier.padding(bottom = 16.dp)
                     )
-                }
-                // Fill remaining space if odd number of items
-                repeat(2 - rowItems.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+
+                    pieChartData.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp)
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            rowItems.forEach { item ->
+                                CategoryCard(
+                                    category = item.label,
+                                    amount = item.value,
+                                    percentage = ((item.value / totalExpenses) * 100).toInt(),
+                                    color = item.color,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                            repeat(2 - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -300,8 +305,8 @@ private fun TrendsTab(
             ) {
                 LineChart(
                     data = lineChartData,
-                    title = "Daily Spending Trend",
-                    lineColor = colorResource(R.color.primary_tint_60),
+                    title = "Tren Pengeluaran Harian",
+                    lineColor = colorResource(R.color.primary_blue),
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -309,9 +314,8 @@ private fun TrendsTab(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Trend insights
         Text(
-            text = "Spending Insights",
+            text = "Insight Pengeluaran",
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.Bold
             ),
@@ -326,7 +330,7 @@ private fun TrendsTab(
             val minSpending = lineChartData.minByOrNull { it.value }
 
             InsightCard(
-                title = "Average Daily Spending",
+                title = "Rata-rata pengeluaran harian",
                 value = "Rp ${String.format("%,.0f", avgSpending)}",
                 icon = Icons.Default.TrendingFlat
             )
@@ -335,7 +339,7 @@ private fun TrendsTab(
 
             maxSpending?.let {
                 InsightCard(
-                    title = "Highest Spending Day",
+                    title = "Hari dengan pengeluaran terbesar",
                     value = "Rp ${String.format("%,.0f", it.value)} on ${it.date}",
                     icon = Icons.Default.TrendingUp
                 )
@@ -357,7 +361,6 @@ private fun BudgetTab(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 24.dp)
     ) {
-        // Income Input Section
         item {
             BudgetOverviewSection(
                 budgetReport = budgetReport,
@@ -365,11 +368,10 @@ private fun BudgetTab(
             )
         }
 
-        // 50/30/20 Progress Cards
         if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
             item {
                 Text(
-                    text = "50/30/20 Budget Rule",
+                    text = "Aturan 50/30/20 Budget",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold
                     ),
@@ -383,12 +385,14 @@ private fun BudgetTab(
             items(allocations.chunked(2)) { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     rowItems.forEach { (budgetType, allocation) ->
                         BudgetProgressCard(
                             budgetAllocation = allocation,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(280.dp)
                         )
                     }
                     // Fill remaining space if odd number of items
@@ -452,7 +456,13 @@ private fun BudgetOverviewSection(
                             incomeText = ""
                             onIncomeUpdate(0.0)
                         }
-                    }
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = colorResource(R.color.primary_blue),
+                        checkedTrackColor = colorResource(R.color.primary_tint_80),
+                        uncheckedThumbColor = colorResource(R.color.text_hint),
+                        uncheckedTrackColor = colorResource(R.color.text_hint).copy(alpha = 0.3f)
+                    )
                 )
             }
 
@@ -466,17 +476,16 @@ private fun BudgetOverviewSection(
                     OutlinedTextField(
                         value = incomeText,
                         onValueChange = { newValue ->
-                            // Only allow numbers and commas/dots - NO ViewModel updates here
                             val filtered = newValue.filter { it.isDigit() || it == '.' || it == ',' }
                             incomeText = filtered
                         },
-                        label = { Text("Pendapatan Bulanan (Rp)") },
+                        label = { Text("Pendapatan (Rp)") },
                         placeholder = { Text("Contoh: 5000000") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.AttachMoney,
                                 contentDescription = "Money",
-                                tint = colorResource(R.color.primary_tint_60)
+                                tint = colorResource(R.color.text_primary)
                             )
                         },
                         singleLine = true,
@@ -492,29 +501,24 @@ private fun BudgetOverviewSection(
                                     onIncomeUpdate(income)
                                 }
                             } catch (e: NumberFormatException) {
-                                // Ignore invalid input
                             }
                         },
-                        modifier = Modifier.align(Alignment.CenterVertically)
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorResource(R.color.primary_blue),
+                            contentColor = colorResource(R.color.text_on_primary)
+                        )
                     ) {
-                        Text("Apply")
+                        Text("Apply",  style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                     }
                 }
-
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Masukkan pendapatan dan tekan Apply untuk melihat analisis budget 50/30/20",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colorResource(R.color.primary_tint_60)
-                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             if (budgetReport != null) {
-                // Show different content based on whether income is provided
                 if (budgetReport.totalIncome > 0 && showIncomeInput) {
-                    // Show full financial metrics with income
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -523,7 +527,7 @@ private fun BudgetOverviewSection(
                             label = "Pendapatan",
                             value = "Rp ${String.format("%,.0f", budgetReport.totalIncome)}",
                             icon = Icons.Default.TrendingUp,
-                            color = colorResource(R.color.success_green)
+                            color = colorResource(R.color.primary_shade_20)
                         )
 
                         FinancialMetricItem(
@@ -545,16 +549,15 @@ private fun BudgetOverviewSection(
                         label = "Tabungan (${savingsRate.toInt()}%)",
                         value = "Rp ${String.format("%,.0f", savingsAmount)}",
                         icon = Icons.Default.Savings,
-                        color = if (savingsAmount >= 0) colorResource(R.color.success_green) else colorResource(R.color.error_red),
+                        color = if (savingsAmount >= 0) colorResource(R.color.primary_shade_20) else colorResource(R.color.error_red),
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    // Show only expense summary without income context
                     FinancialMetricItem(
                         label = "Total Pengeluaran Bulan Ini",
                         value = "Rp ${String.format("%,.0f", budgetReport.totalExpenses)}",
                         icon = Icons.Default.TrendingDown,
-                        color = colorResource(R.color.error_red),
+                        color = colorResource(R.color.primary_blue),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -673,7 +676,7 @@ private fun InsightCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colorResource(R.color.primary_tint_60),
+                tint = colorResource(R.color.text_primary),
                 modifier = Modifier.size(24.dp)
             )
 
@@ -690,7 +693,7 @@ private fun InsightCard(
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Medium
                     ),
-                    color = colorResource(R.color.text_primary)
+                    color = colorResource(R.color.primary_blue)
                 )
             }
         }
@@ -808,7 +811,7 @@ private fun RecommendationCard(
     val priorityColor = when (recommendation.priority) {
         RecommendationPriority.HIGH -> colorResource(R.color.error_red)
         RecommendationPriority.MEDIUM -> colorResource(R.color.warning_yellow)
-        RecommendationPriority.LOW -> colorResource(R.color.success_green)
+        RecommendationPriority.LOW -> colorResource(R.color.primary_shade_20)
     }
 
     Card(
@@ -917,6 +920,82 @@ private fun ExpenseInsightCard(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodDropdown(
+    selectedPeriod: PeriodType,
+    onPeriodSelected: (PeriodType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    val periodOptions = mapOf(
+        PeriodType.WEEKLY to "Minggu",
+        PeriodType.MONTHLY to "Bulan",
+        PeriodType.YEARLY to "Tahun"
+    )
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = modifier
+    ) {
+        OutlinedTextField(
+            value = periodOptions[selectedPeriod] ?: "Bulan",
+            onValueChange = { },
+            readOnly = true,
+            label = {
+                Text(
+                    "Periode",
+                    fontSize = 12.sp,
+                    color = colorResource(R.color.text_secondary)
+                )
+            },
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            },
+            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
+                focusedBorderColor = colorResource(R.color.primary_blue),
+                unfocusedBorderColor = colorResource(R.color.primary_tint_60),
+                focusedLabelColor = colorResource(R.color.primary_blue),
+                unfocusedLabelColor = colorResource(R.color.text_secondary),
+                focusedTextColor = colorResource(R.color.text_primary),
+                unfocusedTextColor = colorResource(R.color.text_primary)
+            ),
+            modifier = Modifier
+                .menuAnchor()
+                .width(120.dp),
+            textStyle = MaterialTheme.typography.bodySmall
+        )
+
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(colorResource(R.color.background_light))
+        ) {
+            periodOptions.forEach { (period, label) ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            label,
+                            fontSize = 12.sp,
+                            color = colorResource(R.color.text_primary)
+                        )
+                    },
+                    onClick = {
+                        onPeriodSelected(period)
+                        expanded = false
+                    },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                    colors = MenuDefaults.itemColors(
+                        textColor = colorResource(R.color.text_primary)
+                    )
                 )
             }
         }

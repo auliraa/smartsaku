@@ -76,7 +76,7 @@ fun LoginScreen(
                 modifier = Modifier.padding(bottom = 48.dp)
             ) {
                 Text(
-                    text = "Selamat datang di SmartSaku",
+                    text = "Selamat datang di Smartsaku",
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = colorResource(R.color.text_primary),

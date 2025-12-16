@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smartsaku.domain.model.PieChartData
+import com.example.smartsaku.ui.theme.getCategoryColor
 import kotlin.math.*
 
 @Composable
@@ -44,15 +45,24 @@ fun PieChart(
     }
 
     val total = data.sumOf { it.value }
-    val dataWithAngles = remember(data) {
+
+    // Apply theme-adaptive colors to data
+    val themedData = data.map { item ->
+        item.copy(color = getCategoryColor(item.label))
+    }
+
+    val dataWithAngles = remember(themedData) {
         var startAngle = -90f
-        data.map { item ->
+        themedData.map { item ->
             val sweepAngle = (item.value / total * 360f).toFloat()
             val result = item to (startAngle to sweepAngle)
             startAngle += sweepAngle
             result
         }
     }
+
+    // Get theme-aware colors outside Canvas scope
+    val centerCircleColor = MaterialTheme.colorScheme.surface
 
     Column(modifier = modifier) {
         // Pie Chart
@@ -83,9 +93,9 @@ fun PieChart(
                     )
                 }
 
-                // Draw center circle for donut effect
+                // Draw center circle for donut effect - use theme-aware background
                 drawCircle(
-                    color = Color.White,
+                    color = centerCircleColor,
                     radius = radius * 0.5f,
                     center = center
                 )
@@ -120,7 +130,7 @@ fun PieChart(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                items(data) { item ->
+                items(themedData) { item ->
                     LegendItem(
                         color = item.color,
                         label = item.label,

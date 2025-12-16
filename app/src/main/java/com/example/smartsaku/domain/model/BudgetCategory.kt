@@ -9,19 +9,19 @@ enum class BudgetType(val percentage: Double, val displayName: String) {
 
     val color: Color
         get() = when (this) {
-            NEEDS -> Color(0xFF4CAF50)    // Green
-            WANTS -> Color(0xFF2196F3)    // Blue
-            SAVINGS -> Color(0xFF9C27B0)  // Purple
+            NEEDS -> Color(0xFF10B981)    // Project's success green
+            WANTS -> Color(0xFF0338E2)    // Project's primary blue
+            SAVINGS -> Color(0xFF577AE6)  // Project's primary tint 60
         }
 }
 
 enum class BudgetCategory(val budgetType: BudgetType, val displayName: String) {
-    // NEEDS (50%)
     FOOD(BudgetType.NEEDS, "Makanan"),
     TRANSPORTATION(BudgetType.NEEDS, "Transportasi"),
     UTILITIES(BudgetType.NEEDS, "Utilitas"),
     HEALTHCARE(BudgetType.NEEDS, "Kesehatan"),
     RENT(BudgetType.NEEDS, "Sewa/Cicilan"),
+    EDUCATION(BudgetType.NEEDS, "Pendidikan"),
     GROCERIES(BudgetType.NEEDS, "Belanja Kebutuhan"),
 
     // WANTS (30%)

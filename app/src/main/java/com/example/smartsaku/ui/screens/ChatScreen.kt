@@ -2,7 +2,6 @@ package com.example.smartsaku.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,7 +9,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Send
@@ -19,9 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,7 +56,6 @@ fun ChatScreen(
             .fillMaxSize()
             .background(colorResource(R.color.background_light))
     ) {
-        // Header
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colorResource(R.color.surface_white),
@@ -65,7 +64,7 @@ fun ChatScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onMenuClick) {
@@ -79,12 +78,17 @@ fun ChatScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Smart Saku",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorResource(R.color.text_primary)
-                        )
+                    val isDarkMode = isSystemInDarkTheme()
+                    val logo = if (isDarkMode) {
+                        R.drawable.logo_light
+                    } else {
+                        R.drawable.logo_dark
+                    }
+
+                    Image(
+                        painter = painterResource(id = logo),
+                        contentDescription = "Smartsaku Logo",
+                        modifier = Modifier.height(36.dp)
                     )
                     Text(
                         text = "Today",
@@ -206,7 +210,7 @@ fun ChatScreen(
             },
             text = {
                 Text(
-                    text = "Kamu sedang mengobrol dengan asisten AI Smart Saku yang akan membantu menganalisis dan mengkategorikan pengeluaranmu secara otomatis. Cukup ceritakan aktivitas harianmu, dan Smart Saku akan mencatat pengeluaran yang kamu sebutkan!",
+                    text = "Kamu sedang mengobrol dengan asisten AI Smartsaku yang akan membantu menganalisis dan mengkategorikan pengeluaranmu secara otomatis. \nCukup ceritakan aktivitas harianmu, dan Smartsaku akan mencatat pengeluaran yang kamu sebutkan!",
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = 20.sp
                 )

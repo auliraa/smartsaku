@@ -28,6 +28,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.res.painterResource
 import com.example.smartsaku.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -135,12 +139,17 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier.padding(vertical = 8.dp)
                         ) {
-                            Text(
-                                text = "Smart Saku",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colorResource(R.color.text_primary)
-                                )
+                            val isDarkMode = isSystemInDarkTheme()
+                            val logo = if (isDarkMode) {
+                                R.drawable.logo_dark
+                            } else {
+                                R.drawable.logo_light
+                            }
+
+                            Image(
+                                painter = painterResource(id = logo),
+                                contentDescription = "Smart Saku Logo",
+                                modifier = Modifier.height(48.dp),
                             )
                             Text(
                                 text = when {

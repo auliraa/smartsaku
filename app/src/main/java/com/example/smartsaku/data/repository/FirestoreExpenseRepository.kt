@@ -156,11 +156,11 @@ class FirestoreExpenseRepository {
     private fun extractExpenseName(inputText: String): String {
 
         val patterns = listOf(
-            Regex("""\s+\d+k\b""", RegexOption.IGNORE_CASE), // Remove " 20k", " 15k" etc
-            Regex("""\s+\d+rb\b""", RegexOption.IGNORE_CASE), // Remove " 20rb", " 15rb" etc
-            Regex("""\s+\d+ribu\b""", RegexOption.IGNORE_CASE), // Remove " 20ribu", " 15ribu" etc
-            Regex("""\s+\d+\.\d{3}(?:\.\d{3})*\b"""), // Remove " 15.000", " 1.500.000" etc
-            Regex("""\s+\d{4,}\b""") // Remove " 15000", " 25000" etc (4+ digits)
+            Regex("""\s+\d+k\b""", RegexOption.IGNORE_CASE),
+            Regex("""\s+\d+rb\b""", RegexOption.IGNORE_CASE),
+            Regex("""\s+\d+ribu\b""", RegexOption.IGNORE_CASE),
+            Regex("""\s+\d+\.\d{3}(?:\.\d{3})*\b"""),
+            Regex("""\s+\d{4,}\b""")
         )
 
         var result = inputText.trim()
@@ -423,13 +423,20 @@ class FirestoreExpenseRepository {
         val categoryTotals = getTotalExpensesByCategory()
 
         return categoryTotals.map { (category, amount) ->
-            val budgetCategory = BudgetCategory.fromString(category)
             PieChartData(
                 label = category,
                 value = amount,
-                color = budgetCategory?.budgetType?.color ?: androidx.compose.ui.graphics.Color.Gray
+                color = getCategoryColor(category)
             )
         }
+    }
+
+    /**
+     * Get static color for expense categories
+     * Theme adaptation will be handled at the UI level
+     */
+    private fun getCategoryColor(categoryName: String): androidx.compose.ui.graphics.Color {
+        return com.example.smartsaku.ui.theme.StaticCategoryColors.getColor(categoryName)
     }
 
     suspend fun getDailySpendingData(): List<LineChartData> {

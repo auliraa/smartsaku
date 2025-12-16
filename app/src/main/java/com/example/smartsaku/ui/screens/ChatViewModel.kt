@@ -59,7 +59,7 @@ class ChatViewModel(
     private fun sendWelcomeMessage() {
         val welcomeMessage = Message(
             id = UUID.randomUUID().toString(),
-            text = "Halo! Saya Smart Saku, asisten keuangan Anda.\n\nKetik pengeluaran Anda dengan bebas, contoh:\n• beli mie ayam 13000\n• transport ojol 25k\n• belanja bulanan 500000",
+            text = "Halo! Saya Smartsaku, asisten keuangan Anda.\n\nKetik pengeluaran Anda dengan bebas, contoh:\n• beli mie ayam 13000\n• transport ojol 25k\n• belanja bulanan 500000",
             isFromUser = false
         )
         _messages.value = listOf(welcomeMessage)

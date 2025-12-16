@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.smartsaku.R
@@ -97,6 +100,23 @@ fun CollapsibleSidebar(
                     .padding(bottom = 24.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val isDarkMode = isSystemInDarkTheme()
+                val logoCollapsed = if (isDarkMode) {
+                    R.drawable.logo_dark
+                } else {
+                    R.drawable.logo_light
+                }
+
+                if (!isExpanded) {
+                    Image(
+                        painter = painterResource(id = logoCollapsed),
+                        contentDescription = "Smart Saku Logo",
+                        modifier = Modifier
+                            .height(32.dp)
+                            .padding(end = 8.dp)
+                    )
+                }
+
                 IconButton(onClick = onToggle) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Default.MenuOpen else Icons.Default.Menu,
@@ -110,18 +130,23 @@ fun CollapsibleSidebar(
                     enter = slideInHorizontally(animationSpec = tween(300)),
                     exit = slideOutHorizontally(animationSpec = tween(300))
                 ) {
-                    Text(
-                        text = "Smart Saku",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorResource(R.color.text_primary)
-                        ),
-                        modifier = Modifier.padding(start = 8.dp)
+                    val isDarkMode = isSystemInDarkTheme()
+                    val logo = if (isDarkMode) {
+                        R.drawable.logo_light
+                    } else {
+                        R.drawable.logo_dark
+                    }
+
+                    Image(
+                        painter = painterResource(id = logo),
+                        contentDescription = "Smart Saku Logo",
+                        modifier = Modifier
+                            .height(40.dp)
+                            .padding(start = 8.dp)
                     )
                 }
             }
 
-            // Menu Items
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

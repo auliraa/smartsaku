@@ -128,12 +128,12 @@ class AuthViewModel(
             } catch (e: ApiException) {
                 Log.e("AuthViewModel", "ApiException: Status Code=${e.statusCode}, Message=${e.message}", e)
                 val errorMessage = when (e.statusCode) {
-                    10 -> "DEVELOPER_ERROR: Enable Google Sign-In API and People API in Google Console"
-                    12501 -> "Sign-in was cancelled"
-                    7 -> "Network error - check internet connection"
-                    8 -> "Internal error - try again later"
-                    16 -> "A required API was not enabled. Check Google Console APIs"
-                    else -> "Google Sign-In failed (${e.statusCode}): ${e.message}"
+                    10 -> "Login Google belum siap. Coba lagi beberapa saat."
+                    12501 -> "Login dibatalkan."
+                    7 -> "Koneksi internet bermasalah. Cek jaringan kamu ya."
+                    8 -> "Terjadi kesalahan sistem. Silakan coba lagi nanti."
+                    16 -> "Layanan login belum tersedia. Coba lagi nanti."
+                    else -> "Gagal login dengan Google. Silakan coba lagi. (${e.statusCode}): ${e.message}"
                 }
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,

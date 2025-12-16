@@ -14,8 +14,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.smartsaku.R
 import com.example.smartsaku.domain.model.BudgetAllocation
 import com.example.smartsaku.domain.model.BudgetStatus
 import com.example.smartsaku.domain.model.BudgetType
@@ -33,11 +36,13 @@ fun BudgetProgressCard(
     )
 
     val statusColor = when (budgetAllocation.status) {
-        BudgetStatus.GOOD -> Color(0xFF4CAF50)
-        BudgetStatus.WARNING -> Color(0xFFFFC107)
-        BudgetStatus.NEAR_LIMIT -> Color(0xFFFF9800)
-        BudgetStatus.OVER_BUDGET -> Color(0xFFE53E3E)
+        BudgetStatus.GOOD -> colorResource(R.color.text_primary)
+        BudgetStatus.WARNING -> colorResource(R.color.warning_yellow)
+        BudgetStatus.NEAR_LIMIT -> colorResource(R.color.warning_yellow)
+        BudgetStatus.OVER_BUDGET -> colorResource(R.color.error_red)
     }
+
+    val progressBackgroundColor = colorResource(R.color.text_hint).copy(alpha = 0.3f)
 
     Card(
         modifier = modifier
@@ -49,7 +54,9 @@ fun BudgetProgressCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .padding(12.dp)
+                .fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Title
@@ -61,18 +68,18 @@ fun BudgetProgressCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Circular Progress
             Box(
-                modifier = Modifier.size(120.dp),
+                modifier = Modifier.size(100.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircularProgress(
                         progress = animatedProgress,
                         color = statusColor,
-                        backgroundColor = Color.Gray.copy(alpha = 0.2f)
+                        backgroundColor = progressBackgroundColor
                     )
                 }
 
@@ -81,7 +88,7 @@ fun BudgetProgressCard(
                 ) {
                     Text(
                         text = "${(budgetAllocation.percentage * 100).toInt()}%",
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold
                         ),
                         color = statusColor
@@ -94,44 +101,47 @@ fun BudgetProgressCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Budget Details
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                BudgetDetailItem(
+                BudgetDetailRow(
                     label = "Anggaran",
                     value = "Rp ${String.format("%,.0f", budgetAllocation.allocated)}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colorResource(R.color.text_secondary)
                 )
-                BudgetDetailItem(
+                BudgetDetailRow(
                     label = "Terpakai",
                     value = "Rp ${String.format("%,.0f", budgetAllocation.spent)}",
                     color = statusColor
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Remaining amount
             val remainingText = if (budgetAllocation.isOverBudget) {
-                "Rp ${String.format("%,.0f", -budgetAllocation.remaining)} melebihi"
+                "Melebihi Rp ${String.format("%,.0f", -budgetAllocation.remaining)}"
             } else {
-                "Rp ${String.format("%,.0f", budgetAllocation.remaining)} tersisa"
+                "Tersisa Rp ${String.format("%,.0f", budgetAllocation.remaining)}"
             }
 
             Text(
                 text = remainingText,
-                style = MaterialTheme.typography.bodyMedium.copy(
+                style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = FontWeight.Medium
+
                 ),
-                color = if (budgetAllocation.isOverBudget) Color(0xFFE53E3E) else Color(0xFF4CAF50)
+                color = if (budgetAllocation.isOverBudget) colorResource(R.color.error_red) else colorResource(R.color.primary_blue),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
 
             // Status indicator
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             val statusText = when (budgetAllocation.status) {
                 BudgetStatus.GOOD -> "Terkendali"
@@ -177,6 +187,35 @@ private fun BudgetDetailItem(
                 fontWeight = FontWeight.Medium
             ),
             color = color
+        )
+    }
+}
+
+@Composable
+private fun BudgetDetailRow(
+    label: String,
+    value: String,
+    color: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = colorResource(R.color.text_secondary),
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.Medium
+            ),
+            color = color,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
     }
 }

@@ -117,13 +117,20 @@ class ExpenseRepository {
         val totalAmount = categoryTotals.values.sum()
 
         return categoryTotals.map { (category, amount) ->
-            val budgetCategory = BudgetCategory.fromString(category)
             PieChartData(
                 label = category,
                 value = amount,
-                color = budgetCategory?.budgetType?.color ?: androidx.compose.ui.graphics.Color.Gray
+                color = getCategoryColor(category)
             )
         }
+    }
+
+    /**
+     * Get static color for expense categories
+     * Theme adaptation will be handled at the UI level
+     */
+    private fun getCategoryColor(categoryName: String): androidx.compose.ui.graphics.Color {
+        return com.example.smartsaku.ui.theme.StaticCategoryColors.getColor(categoryName)
     }
 
     suspend fun getDailySpendingData(): List<LineChartData> {

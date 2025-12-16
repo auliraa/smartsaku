@@ -20,12 +20,6 @@ class AuthRepository(
         private var currentUserId: String? = null
         private var currentUserEmail: String? = null
 
-        // Initialize with test user for development
-        fun initializeTestUser() {
-            isLoggedIn = true
-            currentUserId = "00000000-0000-0000-0000-000000000001"
-            currentUserEmail = "test@smartsaku.app"
-        }
     }
 
     suspend fun signOut(): Result<Unit> {
