@@ -336,6 +336,7 @@ class OpenAIService(
         - Tagihan: listrik, air, internet, pulsa, dll
         - Kesehatan: obat, dokter, rumah sakit, dll
         - Pendidikan: buku, kursus, sekolah, dll
+        - Tabungan: investasi, beli saham, beli bitcoin, beli emas, deposito, tabungan, dll
         - Lainnya: kategori yang tidak masuk di atas
 
         Format respon JSON:
@@ -352,6 +353,9 @@ class OpenAIService(
         - "transport ojol 25k" -> amount: 25000, category: "Transportasi"
         - "belanja bulanan 500.000" -> amount: 500000, category: "Belanja"
         - "bayar listrik 150rb" -> amount: 150000, category: "Tagihan"
+        - "beli saham 1000000" -> amount: 1000000, category: "Tabungan"
+        - "beli bitcoin 500000" -> amount: 500000, category: "Tabungan"
+        - "investasi emas 2000000" -> amount: 2000000, category: "Tabungan"
         """
 
         private const val RESPONSE_GENERATION_SYSTEM_PROMPT = """
@@ -396,7 +400,7 @@ class OpenAIService(
 
         NEEDS (Kebutuhan): makanan dasar, transportasi kerja, utilitas, kesehatan, sewa/cicilan rumah
         WANTS (Keinginan): hiburan, makan restoran, shopping non-esensial, hobi, travel
-        SAVINGS (Tabungan): investasi, dana darurat, pembayaran hutang, tabungan masa depan
+        SAVINGS (Tabungan): investasi, dana darurat, pembayaran hutang, tabungan masa depan, beli saham, beli bitcoin, beli emas, deposito, reksadana
         """
 
         private const val FINANCIAL_INSIGHTS_SYSTEM_PROMPT = """

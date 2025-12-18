@@ -1,7 +1,13 @@
 package com.example.smartsaku.ui.screens
 
 import android.widget.Space
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import com.example.smartsaku.domain.model.Expense
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,13 +19,25 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlin.math.abs
 import com.example.smartsaku.R
 import com.example.smartsaku.domain.model.*
 import com.example.smartsaku.ui.components.charts.*
@@ -55,7 +73,8 @@ fun ReportScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(top = 24.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -184,7 +203,8 @@ fun ReportScreen(
                     0 -> CategoriesTab(
                         pieChartData = uiState.pieChartData,
                         totalExpenses = viewModel.getTotalExpenses(),
-                        budgetReport = uiState.budgetReport
+                        budgetReport = uiState.budgetReport,
+                        recentExpenses = uiState.recentExpenses
                     )
                     1 -> TrendsTab(
                         lineChartData = uiState.lineChartData
@@ -204,19 +224,39 @@ fun ReportScreen(
 private fun CategoriesTab(
     pieChartData: List<PieChartData>,
     totalExpenses: Double,
-    budgetReport: BudgetReport?
+    budgetReport: BudgetReport?,
+    recentExpenses: List<Expense>
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(vertical = 24.dp)
+    var isCategorySectionExpanded by remember { mutableStateOf(true) }
+
+    // Animated values
+    val bottomPadding by animateDpAsState(
+        targetValue = if (isCategorySectionExpanded) 300.dp else 100.dp,
+        animationSpec = tween(durationMillis = 300),
+        label = "bottomPadding"
+    )
+
+    val sheetHeight by animateFloatAsState(
+        targetValue = if (isCategorySectionExpanded) 0.6f else 0f,
+        animationSpec = tween(durationMillis = 300),
+        label = "sheetHeight"
+    )
+
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
-        item {
+        // Main content - Chart and legend
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = bottomPadding)
+        ) {
+            // Chart section
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(280.dp)
-                    .padding(horizontal = 24.dp),
+                    .height(320.dp)
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 PieChart(
@@ -224,60 +264,222 @@ private fun CategoriesTab(
                     centerTitle = "Total",
                     centerValue = "Rp ${String.format("%,.0f", totalExpenses)}",
                     modifier = Modifier.fillMaxSize()
-
                 )
+            }
+
+            // Transaction History when category section is collapsed
+            AnimatedVisibility(
+                visible = !isCategorySectionExpanded,
+                enter = expandVertically(animationSpec = tween(300)),
+                exit = shrinkVertically(animationSpec = tween(300))
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    item {
+                        Text(
+                            text = "Transaksi Terbaru",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colorResource(R.color.text_primary),
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+
+                    items(recentExpenses) { expense ->
+                        TransactionHistoryItem(
+                            name = expense.note,
+                            categoryName = expense.category,
+                            amount = expense.amount,
+                            createdAt = formatDateFromISO(expense.createdAt ?: "")
+                        )
+                    }
+                }
             }
         }
 
-
-        item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillParentMaxHeight(),
-                color = colorResource(R.color.background_white)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .let { modifier ->
+                    if (isCategorySectionExpanded) {
+                        modifier.fillMaxHeight(0.6f)
+                    } else {
+                        modifier.height(100.dp)
+                    }
+                }
+                .shadow(
+                    elevation = 8.dp,
+                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+                )
+                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+            color = colorResource(R.color.background_white)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                        .fillMaxWidth()
+                        .pointerInput(Unit) {
+                            detectDragGestures { _, dragAmount ->
+                                val threshold = 30.dp.toPx()
+                                if (abs(dragAmount.y) > threshold) {
+                                    if (dragAmount.y < 0 && !isCategorySectionExpanded) {
+                                        // Swipe up to expand
+                                        isCategorySectionExpanded = true
+                                    } else if (dragAmount.y > 0 && isCategorySectionExpanded) {
+                                        // Swipe down to collapse
+                                        isCategorySectionExpanded = false
+                                    }
+                                }
+                            }
+                        }
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
                 ) {
+                    // Swipe indicator line
+                    Box(
+                        modifier = Modifier
+                            .width(40.dp)
+                            .height(4.dp)
+                            .background(
+                                colorResource(R.color.text_secondary).copy(alpha = 0.3f),
+                                RoundedCornerShape(2.dp)
+                            )
+                            .align(Alignment.CenterHorizontally)
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     Text(
                         text = "Kategori",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold
                         ),
-                        color = colorResource(R.color.text_primary),
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        color = colorResource(R.color.text_primary)
                     )
+                }
 
-                    pieChartData.chunked(2).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp)
-                                .padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            rowItems.forEach { item ->
-                                CategoryCard(
-                                    category = item.label,
-                                    amount = item.value,
-                                    percentage = ((item.value / totalExpenses) * 100).toInt(),
-                                    color = item.color,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                )
-                            }
-                            repeat(2 - rowItems.size) {
-                                Spacer(modifier = Modifier.weight(1f))
+                // Category content with animation
+                AnimatedVisibility(
+                    visible = isCategorySectionExpanded,
+                    enter = expandVertically(animationSpec = tween(300)),
+                    exit = shrinkVertically(animationSpec = tween(300))
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        items(pieChartData.chunked(2)) { rowItems ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(120.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                rowItems.forEach { item ->
+                                    CategoryCard(
+                                        category = item.label,
+                                        amount = item.value,
+                                        percentage = ((item.value / totalExpenses) * 100).toInt(),
+                                        color = item.color,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                    )
+                                }
+                                repeat(2 - rowItems.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TransactionHistoryItem(
+    name: String,
+    categoryName: String,
+    amount: Double,
+    createdAt: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Transaction details
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colorResource(R.color.text_primary)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = categoryName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.text_secondary)
+                )
+            }
+
+            // Amount and date
+            Column(
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = "-Rp ${String.format("%,.0f", amount)}",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = colorResource(R.color.error_red)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = formatDate(createdAt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorResource(R.color.text_secondary)
+                )
+            }
+        }
+    }
+}
+
+private fun formatDate(createdAt: String): String {
+    // Simple date formatting - extract just the date part
+    return try {
+        val parts = createdAt.split(" at ")
+        if (parts.size >= 1) {
+            parts[0] // Return just "December 13, 2025"
+        } else {
+            createdAt
+        }
+    } catch (e: Exception) {
+        createdAt
     }
 }
 
@@ -354,6 +556,8 @@ private fun BudgetTab(
     onIncomeUpdate: (Double) -> Unit,
     getBudgetAllocations: () -> Map<BudgetType, BudgetAllocation>
 ) {
+    var showIncomeInput by remember { mutableStateOf(false) }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -364,11 +568,13 @@ private fun BudgetTab(
         item {
             BudgetOverviewSection(
                 budgetReport = budgetReport,
-                onIncomeUpdate = onIncomeUpdate
+                onIncomeUpdate = onIncomeUpdate,
+                showIncomeInput = showIncomeInput,
+                onShowIncomeInputChange = { showIncomeInput = it }
             )
         }
 
-        if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
+        if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0 && showIncomeInput) {
             item {
                 Text(
                     text = "Aturan 50/30/20 Budget",
@@ -409,9 +615,10 @@ private fun BudgetTab(
 @Composable
 private fun BudgetOverviewSection(
     budgetReport: BudgetReport?,
-    onIncomeUpdate: (Double) -> Unit
+    onIncomeUpdate: (Double) -> Unit,
+    showIncomeInput: Boolean,
+    onShowIncomeInputChange: (Boolean) -> Unit
 ) {
-    var showIncomeInput by remember { mutableStateOf(false) }
     var incomeText by remember { mutableStateOf("") }
 
     Card(
@@ -451,7 +658,7 @@ private fun BudgetOverviewSection(
                 Switch(
                     checked = showIncomeInput,
                     onCheckedChange = {
-                        showIncomeInput = it
+                        onShowIncomeInputChange(it)
                         if (!it) {
                             incomeText = ""
                             onIncomeUpdate(0.0)
@@ -459,7 +666,7 @@ private fun BudgetOverviewSection(
                     },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = colorResource(R.color.primary_blue),
-                        checkedTrackColor = colorResource(R.color.primary_tint_80),
+                        checkedTrackColor = colorResource(R.color.text_primary),
                         uncheckedThumbColor = colorResource(R.color.text_hint),
                         uncheckedTrackColor = colorResource(R.color.text_hint).copy(alpha = 0.3f)
                     )
@@ -926,78 +1133,101 @@ private fun ExpenseInsightCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PeriodDropdown(
     selectedPeriod: PeriodType,
     onPeriodSelected: (PeriodType) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var expanded by remember { mutableStateOf(false) }
-
-    val periodOptions = mapOf(
+    val periodOptions = listOf(
         PeriodType.WEEKLY to "Minggu",
         PeriodType.MONTHLY to "Bulan",
         PeriodType.YEARLY to "Tahun"
     )
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
-        modifier = modifier
-    ) {
-        OutlinedTextField(
-            value = periodOptions[selectedPeriod] ?: "Bulan",
-            onValueChange = { },
-            readOnly = true,
-            label = {
-                Text(
-                    "Periode",
-                    fontSize = 12.sp,
-                    color = colorResource(R.color.text_secondary)
-                )
-            },
-            trailingIcon = {
-                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-            },
-            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
-                focusedBorderColor = colorResource(R.color.primary_blue),
-                unfocusedBorderColor = colorResource(R.color.primary_tint_60),
-                focusedLabelColor = colorResource(R.color.primary_blue),
-                unfocusedLabelColor = colorResource(R.color.text_secondary),
-                focusedTextColor = colorResource(R.color.text_primary),
-                unfocusedTextColor = colorResource(R.color.text_primary)
-            ),
-            modifier = Modifier
-                .menuAnchor()
-                .width(120.dp),
-            textStyle = MaterialTheme.typography.bodySmall
-        )
+    val currentIndex = periodOptions.indexOfFirst { it.first == selectedPeriod }
 
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(colorResource(R.color.background_light))
+    Surface(
+        modifier = modifier
+            .pointerInput(Unit) {
+                detectDragGestures { _, dragAmount ->
+                    val threshold = 30.dp.toPx()
+                    if (abs(dragAmount.x) > threshold) {
+                        val newIndex = if (dragAmount.x > 0) {
+                            // Swipe right - previous period
+                            if (currentIndex > 0) currentIndex - 1 else periodOptions.size - 1
+                        } else {
+                            // Swipe left - next period
+                            if (currentIndex < periodOptions.size - 1) currentIndex + 1 else 0
+                        }
+                        onPeriodSelected(periodOptions[newIndex].first)
+                    }
+                }
+            }
+            .width(120.dp)
+            .height(48.dp),
+        shape = RoundedCornerShape(8.dp),
+        color = colorResource(R.color.background_white),
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            1.dp,
+            colorResource(R.color.primary_tint_60)
+        )
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
         ) {
-            periodOptions.forEach { (period, label) ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            label,
-                            fontSize = 12.sp,
-                            color = colorResource(R.color.text_primary)
-                        )
-                    },
-                    onClick = {
-                        onPeriodSelected(period)
-                        expanded = false
-                    },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                    colors = MenuDefaults.itemColors(
-                        textColor = colorResource(R.color.text_primary)
-                    )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Periode",
+                    fontSize = 10.sp,
+                    color = colorResource(R.color.text_secondary),
+                    fontWeight = FontWeight.Normal
                 )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Previous period",
+                        tint = colorResource(R.color.text_secondary).copy(alpha = 0.6f),
+                        modifier = Modifier.size(12.dp)
+                    )
+
+                    Text(
+                        text = periodOptions[currentIndex].second,
+                        fontSize = 12.sp,
+                        color = colorResource(R.color.text_primary),
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Next period",
+                        tint = colorResource(R.color.text_secondary).copy(alpha = 0.6f),
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
             }
         }
+    }
+}
+
+private fun formatDateFromISO(isoDate: String): String {
+    return try {
+        if (isoDate.isBlank()) return "Unknown Date"
+        val dateTime = LocalDateTime.parse(isoDate, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+        val formatter = DateTimeFormatter.ofPattern("MMMM dd, yyyy 'at' h:mm:ss a", Locale.ENGLISH)
+        dateTime.format(formatter)
+    } catch (e: Exception) {
+        isoDate.ifBlank { "Unknown Date" }
     }
 }

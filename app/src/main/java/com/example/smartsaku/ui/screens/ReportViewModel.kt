@@ -16,6 +16,7 @@ data class ReportUiState(
     val lineChartData: List<LineChartData> = emptyList(),
     val selectedPeriod: PeriodType = PeriodType.MONTHLY,
     val monthlyIncome: Double = 5000000.0, // Default 5M IDR per month
+    val recentExpenses: List<Expense> = emptyList(),
     val error: String? = null
 )
 
@@ -90,11 +91,17 @@ class ReportViewModel : ViewModel() {
                                 val pieChartData = expenseRepository.getCategoryBreakdownForChart()
                                 val lineChartData = expenseRepository.getDailySpendingData()
 
+                                // Sort expenses by newest first and take top 5
+                                val recentExpenses = expenses
+                                    .sortedByDescending { it.createdAt }
+                                    .take(5)
+
                                 _uiState.value = _uiState.value.copy(
                                     isLoading = false,
                                     budgetReport = budgetReport,
                                     pieChartData = pieChartData,
-                                    lineChartData = lineChartData
+                                    lineChartData = lineChartData,
+                                    recentExpenses = recentExpenses
                                 )
                             } catch (e: Exception) {
                                 _uiState.value = _uiState.value.copy(

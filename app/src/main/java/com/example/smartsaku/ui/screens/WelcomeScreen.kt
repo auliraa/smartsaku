@@ -254,7 +254,7 @@ fun SimpleOnboardingScreen(
                             style = MaterialTheme.typography.headlineLarge.copy(
                                 color = colorResource(R.color.text_primary),
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 60.sp,
+                                fontSize = 58.sp,
                                 lineHeight = 1.2.em,
                             ),
                             textAlign = TextAlign.Start,

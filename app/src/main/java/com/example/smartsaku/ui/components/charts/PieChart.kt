@@ -61,14 +61,12 @@ fun PieChart(
         }
     }
 
-    // Get theme-aware colors outside Canvas scope
     val centerCircleColor = MaterialTheme.colorScheme.surface
 
     Column(modifier = modifier) {
-        // Pie Chart
         Box(
             modifier = Modifier
-                .size(200.dp)
+                .size(300.dp)
                 .align(Alignment.CenterHorizontally),
             contentAlignment = Alignment.Center
         ) {
@@ -123,23 +121,23 @@ fun PieChart(
         }
 
         // Legend
-        if (showLegend) {
-            Spacer(modifier = Modifier.height(16.dp))
-
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(themedData) { item ->
-                    LegendItem(
-                        color = item.color,
-                        label = item.label,
-                        value = item.value,
-                        percentage = (item.value / total * 100).toInt()
-                    )
-                }
-            }
-        }
+//        if (showLegend) {
+//            Spacer(modifier = Modifier.height(16.dp))
+//
+//            LazyColumn(
+//                verticalArrangement = Arrangement.spacedBy(8.dp),
+//                modifier = Modifier.fillMaxWidth()
+//            ) {
+//                items(themedData) { item ->
+//                    LegendItem(
+//                        color = item.color,
+//                        label = item.label,
+//                        value = item.value,
+//                        percentage = (item.value / total * 100).toInt()
+//                    )
+//                }
+//            }
+//        }
     }
 }
 
