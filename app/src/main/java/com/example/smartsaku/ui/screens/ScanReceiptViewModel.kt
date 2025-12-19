@@ -28,6 +28,7 @@ data class ScanReceiptUiState(
     val isSaving: Boolean = false
 )
 
+
 class ScanReceiptViewModel : ViewModel() {
 
     private val aiService = if (BuildConfig.OPENAI_API_KEY.isNotBlank())
@@ -111,7 +112,7 @@ class ScanReceiptViewModel : ViewModel() {
             userId = "", // Will be set by repository
             amount = 0.0, // User will need to enter this
             category = "Lainnya", // User can change this
-            note = "Struk dari foto - silakan edit detail",
+            note = "", // Leave empty for user to fill
             createdAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
         )
 
@@ -134,7 +135,7 @@ class ScanReceiptViewModel : ViewModel() {
                             userId = "", // Will be set by repository
                             amount = parsedReceipt.totalAmount,
                             category = parsedReceipt.category,
-                            note = "${parsedReceipt.merchantName} - ${parsedReceipt.rawText.take(100)}...",
+                            note = "", // Leave empty for user to fill
                             createdAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                         )
 

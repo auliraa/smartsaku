@@ -319,19 +319,22 @@ private fun WelcomeScreen(
                 .fillMaxWidth()
                 .height(56.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = colorResource(R.color.background_light)
+                containerColor = colorResource(R.color.primary_blue),
+                contentColor = colorResource(R.color.text_on_primary)
             )
         ) {
             Icon(
                 imageVector = Icons.Default.Camera,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp),
+                tint = colorResource(R.color.text_on_primary)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Mulai Scan",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                color = colorResource(R.color.text_on_primary)
             )
         }
     }

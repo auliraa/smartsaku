@@ -318,7 +318,7 @@ private fun CategoriesTab(
                     shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
                 )
                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
-            color = colorResource(R.color.background_white)
+            color = colorResource(R.color.background_100)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize()
@@ -348,13 +348,13 @@ private fun CategoriesTab(
                             .width(40.dp)
                             .height(4.dp)
                             .background(
-                                colorResource(R.color.text_secondary).copy(alpha = 0.3f),
+                                colorResource(R.color.text_primary).copy(alpha = 0.3f),
                                 RoundedCornerShape(2.dp)
                             )
                             .align(Alignment.CenterHorizontally)
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+
 
                     Text(
                         text = "Kategori",
@@ -374,8 +374,8 @@ private fun CategoriesTab(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                            .padding(horizontal = 24.dp).background(color = colorResource(R.color.background_100)),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         items(pieChartData.chunked(2)) { rowItems ->
                             Row(
@@ -641,7 +641,6 @@ private fun BudgetOverviewSection(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Income Input Section
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

@@ -90,7 +90,7 @@ fun ChatScreen(
                         modifier = Modifier.height(36.dp)
                     )
                     Text(
-                        text = "Today",
+                        text = "Hari ini",
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = colorResource(R.color.text_secondary),
                         )
@@ -277,7 +277,7 @@ fun MessageBubble(
     val backgroundColor = if (isFromUser) {
         colorResource(R.color.primary_blue)
     } else {
-        colorResource(R.color.card_background)
+        colorResource(R.color.background_100)
     }
 
     val textColor = if (isFromUser) {

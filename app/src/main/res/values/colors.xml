@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Primary Colors - Light Mode -->
-    <color name="primary_blue">#0338E2</color>
-    <color name="primary_blue_dark">#052FC5</color>
-    <color name="primary_blue_light">#3A65F6</color>
+    <color name="primary_blue">#0b0977</color>
+    <color name="primary_blue_dark">#060654</color>
+    <color name="primary_blue_light">#1a0f99</color>
 
     <!-- Primary Blue Tints and Shades from Design System -->
     <color name="blue_tint_90">#EFFEDF</color>
@@ -32,25 +32,30 @@
     <color name="primary_shade_50">#010B21</color>
 
     <!-- Secondary Colors -->
-    <color name="accent_green">#7DD87A</color>
-    <color name="accent_green_light">#95E593</color>
-    <color name="accent_green_dark">#6BC368</color>
+    <color name="accent_green">#f4856c</color>
+    <color name="accent_green_light">#f69a82</color>
+    <color name="accent_green_dark">#f27056</color>
+
+    <!-- Accent Colors -->
+    <color name="accent_yellow">#d9cc12</color>
+    <color name="accent_yellow_light">#e8db3a</color>
+    <color name="accent_yellow_dark">#b8a70f</color>
 
     <!-- Background Colors - Light Mode -->
-    <color name="background_light">#F2F2F2</color>
-    <color name="background_white">#FFFFFF</color>
-    <color name="surface_white">#FFFFFF</color>
-    <color name="surface_light">#F2F2F2</color>
+    <color name="background_light">#dfdefc</color>
+    <color name="background_white">#dfdefc</color>
+    <color name="surface_white">#dfdefc</color>
+    <color name="surface_light">#dfdefc</color>
 
     <!-- Text Colors -->
-    <color name="text_primary">#1A1D29</color>
-    <color name="text_secondary">#6B7280</color>
-    <color name="text_hint">#9CA3AF</color>
+    <color name="text_primary">#060321</color>
+    <color name="text_secondary">#4a4768</color>
+    <color name="text_hint">#7a7899</color>
     <color name="text_on_primary">#FFFFFF</color>
 
     <!-- Card and Surface Colors -->
-    <color name="card_background">#FFFFFF</color>
-    <color name="card_stroke">#E5E7EB</color>
+    <color name="card_background">#dfdefc</color>
+    <color name="card_stroke">#c4c2f0</color>
 
     <!-- Status Colors -->
     <color name="success_green">#10B981</color>
@@ -62,7 +67,72 @@
     <color name="white">#FFFFFFFF</color>
 
     <!-- Navigation -->
-    <color name="nav_background">#1A1D29</color>
-    <color name="nav_selected">#FFFFFF</color>
-    <color name="nav_unselected">#6B7280</color>
+    <color name="nav_background">#060321</color>
+    <color name="nav_selected">#d9cc12</color>
+    <color name="nav_unselected">#4a4768</color>
+
+    <!-- Complete Text Color Palette -->
+    <color name="text_50">#eae8fd</color>
+    <color name="text_100">#d5d0fb</color>
+    <color name="text_200">#aaa2f6</color>
+    <color name="text_300">#8073f2</color>
+    <color name="text_400">#5544ee</color>
+    <color name="text_500">#2b16e9</color>
+    <color name="text_600">#2211bb</color>
+    <color name="text_700">#1a0d8c</color>
+    <color name="text_800">#11095d</color>
+    <color name="text_900">#09042f</color>
+    <color name="text_950">#040217</color>
+
+    <!-- Complete Background Color Palette -->
+    <color name="background_50">#e8e8fd</color>
+    <color name="background_100">#d2d0fb</color>
+    <color name="background_200">#a4a2f6</color>
+    <color name="background_300">#7773f2</color>
+    <color name="background_400">#4a44ee</color>
+    <color name="background_500">#1d16e9</color>
+    <color name="background_600">#1711bb</color>
+    <color name="background_700">#110d8c</color>
+    <color name="background_800">#0b095d</color>
+    <color name="background_900">#06042f</color>
+    <color name="background_950">#030217</color>
+
+    <!-- Complete Primary Color Palette -->
+    <color name="primary_50">#e8e7fd</color>
+    <color name="primary_100">#d0d0fb</color>
+    <color name="primary_200">#a2a0f8</color>
+    <color name="primary_300">#7371f4</color>
+    <color name="primary_400">#4441f1</color>
+    <color name="primary_500">#1612ed</color>
+    <color name="primary_600">#110ebe</color>
+    <color name="primary_700">#0d0b8e</color>
+    <color name="primary_800">#09075f</color>
+    <color name="primary_900">#04042f</color>
+    <color name="primary_950">#020218</color>
+
+    <!-- Complete Secondary Color Palette -->
+    <color name="secondary_50">#fdebe7</color>
+    <color name="secondary_100">#fbd8d0</color>
+    <color name="secondary_200">#f8b0a0</color>
+    <color name="secondary_300">#f48971</color>
+    <color name="secondary_400">#f16141</color>
+    <color name="secondary_500">#ed3a12</color>
+    <color name="secondary_600">#be2e0e</color>
+    <color name="secondary_700">#8e230b</color>
+    <color name="secondary_800">#5f1707</color>
+    <color name="secondary_900">#2f0c04</color>
+    <color name="secondary_950">#180602</color>
+
+    <!-- Complete Accent Color Palette -->
+    <color name="accent_50">#fdfce7</color>
+    <color name="accent_100">#fbf8d0</color>
+    <color name="accent_200">#f7f2a1</color>
+    <color name="accent_300">#f4eb71</color>
+    <color name="accent_400">#f0e442</color>
+    <color name="accent_500">#ecdd13</color>
+    <color name="accent_600">#bdb10f</color>
+    <color name="accent_700">#8e850b</color>
+    <color name="accent_800">#5e5908</color>
+    <color name="accent_900">#2f2c04</color>
+    <color name="accent_950">#181602</color>
 </resources>

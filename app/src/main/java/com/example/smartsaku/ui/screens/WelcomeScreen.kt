@@ -265,7 +265,7 @@ fun SimpleOnboardingScreen(
                     }
 
                     Text(
-                        text = "Dengan Smartsaku, satu bubble chat aja, pengeluaranmu langsung kesimpan",
+                        text = "Dengan Smartsaku, satu bubble chat aja, pengeluaranmu langsung tersimpan",
                         style = MaterialTheme.typography.bodyLarge.copy(
                             color = colorResource(R.color.text_secondary),
                             fontSize = 20.sp,
