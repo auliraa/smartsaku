@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.smartsaku.BuildConfig
 import com.example.smartsaku.data.ai.AIService
 import com.example.smartsaku.data.ai.OpenAIService
-import com.example.smartsaku.data.ocr.OCRService
 import com.example.smartsaku.data.repository.FirestoreExpenseRepository
 import com.example.smartsaku.domain.model.Expense
 import com.example.smartsaku.domain.model.Message
@@ -23,8 +22,7 @@ import java.util.UUID
 class ChatViewModel(
     private val expenseRepository: FirestoreExpenseRepository = FirestoreExpenseRepository(),
     private val aiService: AIService? = if (BuildConfig.OPENAI_API_KEY.isNotBlank())
-        OpenAIService(BuildConfig.OPENAI_API_KEY) else null,
-    private val ocrService: OCRService = OCRService()
+        OpenAIService(BuildConfig.OPENAI_API_KEY) else null
 ) : ViewModel() {
     private val _messages = MutableStateFlow<List<Message>>(emptyList())
     val messages: StateFlow<List<Message>> = _messages.asStateFlow()
@@ -38,8 +36,6 @@ class ChatViewModel(
     private val _scannedText = MutableStateFlow<String?>(null)
     val scannedText: StateFlow<String?> = _scannedText.asStateFlow()
 
-    private val _isProcessingOCR = MutableStateFlow(false)
-    val isProcessingOCR: StateFlow<Boolean> = _isProcessingOCR.asStateFlow()
 
     init {
         sendWelcomeMessage()
@@ -214,42 +210,6 @@ class ChatViewModel(
         return NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(total)
     }
 
-    fun processReceiptImage(bitmap: Bitmap) {
-        viewModelScope.launch {
-            _isProcessingOCR.value = true
-            try {
-                val result = ocrService.recognizeText(bitmap)
-                result.fold(
-                    onSuccess = { recognizedText ->
-                        if (recognizedText.isNotBlank()) {
-                            // Clean up the recognized text
-                            val cleanedText = cleanupReceiptText(recognizedText)
-                            _scannedText.value = cleanedText
-                        } else {
-                            // Show error message if no text found
-                            val errorMessage = Message(
-                                id = UUID.randomUUID().toString(),
-                                text = "Tidak dapat mendeteksi teks dari gambar. Pastikan foto struk jelas dan terang.",
-                                isFromUser = false
-                            )
-                            _messages.value = _messages.value + errorMessage
-                        }
-                    },
-                    onFailure = { exception ->
-                        // Show error message
-                        val errorMessage = Message(
-                            id = UUID.randomUUID().toString(),
-                            text = "Gagal memproses gambar: ${exception.message}",
-                            isFromUser = false
-                        )
-                        _messages.value = _messages.value + errorMessage
-                    }
-                )
-            } finally {
-                _isProcessingOCR.value = false
-            }
-        }
-    }
 
     private fun cleanupReceiptText(rawText: String): String {
         // Remove excessive whitespace and format the text nicely
@@ -268,6 +228,5 @@ class ChatViewModel(
 
     override fun onCleared() {
         super.onCleared()
-        ocrService.close()
     }
 }

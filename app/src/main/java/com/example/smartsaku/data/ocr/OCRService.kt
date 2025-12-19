@@ -1,21 +1,10 @@
 package com.example.smartsaku.data.ocr
 
 import android.graphics.Bitmap
-import kotlinx.coroutines.delay
+import com.example.smartsaku.domain.model.OCRResult
+import com.example.smartsaku.domain.model.ParsedReceipt
 
-class OCRService {
-
-    suspend fun recognizeText(bitmap: Bitmap): Result<String> {
-        return try {
-            // Temporary placeholder - OCR disabled due to 16KB alignment issues
-            delay(500) // Simulate processing time
-            Result.success("OCR temporarily disabled")
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    fun close() {
-        // No-op for now
-    }
+interface OCRService {
+    suspend fun recognizeText(bitmap: Bitmap): Result<OCRResult>
+    suspend fun parseReceipt(ocrResult: OCRResult): Result<ParsedReceipt>
 }

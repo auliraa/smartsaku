@@ -105,7 +105,8 @@ fun NavLib() {
 
         composable("scan_receipt") {
             ScanReceiptScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onExpenseSaved = { navController.popBackStack() }
             )
         }
 

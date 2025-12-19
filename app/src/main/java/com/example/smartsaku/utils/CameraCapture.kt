@@ -42,7 +42,18 @@ class CameraCapture(private val context: Context) {
             val inputStream = context.contentResolver.openInputStream(uri)
             val bitmap = BitmapFactory.decodeStream(inputStream)
             inputStream?.close()
+
+            if (bitmap == null) {
+                return@withContext null
+            }
+
             val scaledBitmap = scaleBitmapForProcessing(bitmap)
+
+            // Recycle original bitmap if it's different from scaled bitmap
+            if (scaledBitmap != bitmap) {
+                bitmap.recycle()
+            }
+
             scaledBitmap
         } catch (e: Exception) {
             e.printStackTrace()

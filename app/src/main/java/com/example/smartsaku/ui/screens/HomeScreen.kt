@@ -63,15 +63,12 @@ fun HomeScreen(
     val messages by viewModel.messages.collectAsState()
     val isTyping by viewModel.isTyping.collectAsState()
     val scannedText by viewModel.scannedText.collectAsState()
-    val isProcessingOCR by viewModel.isProcessingOCR.collectAsState()
     val listState = rememberLazyListState()
 
     var currentImageUri by remember { mutableStateOf<Uri?>(null) }
-    // Temporarily disabled camera functionality
-    // val cameraCapture = remember { CameraCapture(context) }
+    val cameraCapture = remember { CameraCapture(context) }
 
-    // Camera permission launcher - temporarily disabled
-    /*val cameraPermissionLauncher = rememberLauncherForActivityResult(
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
@@ -90,17 +87,18 @@ fun HomeScreen(
                 snackbarHostState.showSnackbar("Izin kamera diperlukan untuk scan struk")
             }
         }
-    }*/
+    }
 
-    // Camera launcher - temporarily disabled
-    /*val cameraLauncher = rememberLauncherForActivityResult(
+    val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success && currentImageUri != null) {
             scope.launch {
                 val bitmap = cameraCapture.loadBitmapFromUri(currentImageUri!!)
                 if (bitmap != null) {
-                    viewModel.processReceiptImage(bitmap)
+                    // Process the receipt image here or pass to scanned text
+                    val processedText = "Foto struk berhasil diambil"
+                    viewModel.sendMessage(processedText)
                 } else {
                     snackbarHostState.showSnackbar("Gagal memproses gambar")
                 }
@@ -110,7 +108,7 @@ fun HomeScreen(
                 snackbarHostState.showSnackbar("Gagal mengambil foto")
             }
         }
-    }*/
+    }
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -118,11 +116,11 @@ fun HomeScreen(
         }
     }
 
-    /*LaunchedEffect(currentImageUri) {
+    LaunchedEffect(currentImageUri) {
         currentImageUri?.let { uri ->
             cameraLauncher.launch(uri)
         }
-    }*/
+    }
 
     Scaffold(
         topBar = {
@@ -153,7 +151,6 @@ fun HomeScreen(
                             )
                             Text(
                                 text = when {
-                                    isProcessingOCR -> "Memproses gambar..."
                                     isTyping -> "Mengetik..."
                                     else -> "Asisten Keuangan AI"
                                 },
@@ -190,7 +187,7 @@ fun HomeScreen(
                     ChatBubble(message = message)
                 }
 
-                if (isTyping || isProcessingOCR) {
+                if (isTyping) {
                     item {
                         Box(
                             modifier = Modifier
@@ -213,10 +210,7 @@ fun HomeScreen(
                     viewModel.clearScannedText()
                 },
                 onScanReceipt = {
-                    // Camera temporarily disabled
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Fitur kamera sementara dinonaktifkan")
-                    }
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                 },
                 scannedText = scannedText
             )
