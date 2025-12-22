@@ -25,8 +25,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import com.example.smartsaku.R
 import com.example.smartsaku.domain.model.Message
+import com.example.smartsaku.utils.CameraCapture
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -35,18 +40,64 @@ import java.util.*
 fun ChatScreen(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ChatViewModel = viewModel()
+    viewModel: ChatViewModel = viewModel(),
+    scanReceiptViewModel: ScanReceiptViewModel = viewModel()
 ) {
     var showInfoDialog by remember { mutableStateOf(false) }
     var messageText by remember { mutableStateOf("") }
+    var isProcessingOCR by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val cameraCapture = remember { CameraCapture(context) }
 
     val messages by viewModel.messages.collectAsState()
     val isTyping by viewModel.isTyping.collectAsState()
+    val scanReceiptState by scanReceiptViewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
+
+    // Gallery launcher
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            scope.launch {
+                try {
+                    isProcessingOCR = true
+                    val bitmap = cameraCapture.loadBitmapFromUri(it)
+                    bitmap?.let { bmp ->
+                        // Process the image through OCR
+                        scanReceiptViewModel.onImageCaptured(bmp)
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    isProcessingOCR = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.size - 1)
+        }
+    }
+
+    // Handle OCR completion and populate input field
+    LaunchedEffect(scanReceiptState.ocrResult) {
+        scanReceiptState.ocrResult?.let { ocrResult ->
+            if (ocrResult.extractedText.isNotBlank()) {
+                messageText = ocrResult.extractedText
+                isProcessingOCR = false
+                // Reset the OCR state after using the result
+                scanReceiptViewModel.resetOcrResult()
+            }
+        }
+    }
+
+    // Handle OCR processing state
+    LaunchedEffect(scanReceiptState.isProcessing) {
+        if (!scanReceiptState.isProcessing && isProcessingOCR) {
+            isProcessingOCR = false
         }
     }
 
@@ -141,13 +192,15 @@ fun ChatScreen(
                 verticalAlignment = Alignment.Bottom
             ) {
                 IconButton(
-                    onClick = { /* Add attachment */ },
+                    onClick = {
+                        galleryLauncher.launch("image/*")
+                    },
                     modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Add",
-                        tint = colorResource(R.color.text_secondary)
+                        contentDescription = "Select image from gallery",
+                        tint = colorResource(R.color.primary_blue)
                     )
                 }
 
@@ -156,7 +209,11 @@ fun ChatScreen(
                     onValueChange = { messageText = it },
                     placeholder = {
                         Text(
-                            text = "Ketik pengeluaran Anda...",
+                            text = if (isProcessingOCR || scanReceiptState.isProcessing) {
+                                "Memproses gambar struk..."
+                            } else {
+                                "Ketik pengeluaran Anda..."
+                            },
                             color = colorResource(R.color.text_secondary)
                         )
                     },

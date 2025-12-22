@@ -1,13 +1,19 @@
 package com.example.smartsaku.ui.components
 
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -22,22 +28,48 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.smartsaku.R
+import com.example.smartsaku.utils.CameraCapture
+import kotlinx.coroutines.launch
 
 @Composable
 fun ChatInput(
     onSendMessage: (String) -> Unit,
     onScanReceipt: () -> Unit = {},
+    onImageSelected: (Bitmap) -> Unit = {},
     scannedText: String? = null,
     modifier: Modifier = Modifier
 ) {
     var messageText by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val cameraCapture = remember { CameraCapture(context) }
+
+    // Gallery launcher
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            scope.launch {
+                try {
+                    val bitmap = cameraCapture.loadBitmapFromUri(it)
+                    bitmap?.let { bmp ->
+                        onImageSelected(bmp)
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+    }
 
     // Update text field when scanned text is received
     LaunchedEffect(scannedText) {
@@ -87,6 +119,32 @@ fun ChatInput(
                 ),
                 textStyle = MaterialTheme.typography.bodyLarge
             )
+
+            // Gallery button
+            Card(
+                onClick = {
+                    galleryLauncher.launch("image/*")
+                },
+                modifier = Modifier.padding(end = 8.dp),
+                shape = CircleShape,
+                colors = CardDefaults.cardColors(
+                    containerColor = colorResource(R.color.accent_green)
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                IconButton(
+                    onClick = {
+                        galleryLauncher.launch("image/*")
+                    },
+                    modifier = Modifier.padding(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoLibrary,
+                        contentDescription = "Select image from gallery",
+                        tint = colorResource(R.color.text_on_primary)
+                    )
+                }
+            }
 
             // Camera/Scan button
             Card(

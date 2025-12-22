@@ -222,6 +222,10 @@ class ChatViewModel(
             .trim()
     }
 
+    fun setScannedText(text: String) {
+        _scannedText.value = text
+    }
+
     fun clearScannedText() {
         _scannedText.value = null
     }

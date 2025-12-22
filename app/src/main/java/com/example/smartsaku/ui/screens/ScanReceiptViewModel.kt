@@ -218,6 +218,15 @@ class ScanReceiptViewModel : ViewModel() {
         clearState()
     }
 
+    fun resetOcrResult() {
+        _uiState.value = _uiState.value.copy(
+            ocrResult = null,
+            isProcessing = false,
+            isScanning = false,
+            capturedImage = null
+        )
+    }
+
     private fun clearState() {
         _uiState.value = ScanReceiptUiState()
     }

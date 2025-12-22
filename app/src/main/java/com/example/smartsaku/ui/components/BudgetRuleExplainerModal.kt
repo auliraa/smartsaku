@@ -101,7 +101,6 @@ fun BudgetRuleExplainerModal(
                         .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Close button
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
@@ -115,7 +114,6 @@ fun BudgetRuleExplainerModal(
                         }
                     }
 
-                    // Content pager
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier
@@ -131,7 +129,6 @@ fun BudgetRuleExplainerModal(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Page indicators
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -160,12 +157,10 @@ fun BudgetRuleExplainerModal(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Action buttons
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Previous button
                         if (pagerState.currentPage > 0) {
                             OutlinedButton(
                                 onClick = {
@@ -188,7 +183,6 @@ fun BudgetRuleExplainerModal(
                             }
                         }
 
-                        // Next/Get Started button
                         Button(
                             onClick = {
                                 if (pagerState.currentPage < pages.size - 1) {

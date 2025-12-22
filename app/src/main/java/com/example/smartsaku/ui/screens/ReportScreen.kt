@@ -29,10 +29,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -259,7 +257,7 @@ private fun CategoriesTab(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(320.dp)
+                    .height(310.dp)
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -497,15 +495,13 @@ private fun TrendsTab(
             .fillMaxSize()
             .padding(24.dp)
     ) {
-        // Large Line Chart
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp),
+                .height(320.dp),
             colors = CardDefaults.cardColors(
-                containerColor = colorResource(R.color.background_50)
+                containerColor = colorResource(R.color.background_50).copy(0f)
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -564,51 +560,74 @@ private fun BudgetTab(
     var showIncomeInput by remember { mutableStateOf(false) }
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 24.dp)
     ) {
         item {
-            BudgetOverviewSection(
-                budgetReport = budgetReport,
-                onIncomeUpdate = onIncomeUpdate,
-                showIncomeInput = showIncomeInput,
-                onShowIncomeInputChange = { showIncomeInput = it }
-            )
+            Box(
+                modifier = Modifier.padding(horizontal = 24.dp)
+            ) {
+                BudgetOverviewSection(
+                    budgetReport = budgetReport,
+                    onIncomeUpdate = onIncomeUpdate,
+                    showIncomeInput = showIncomeInput,
+                    onShowIncomeInputChange = { showIncomeInput = it }
+                )
+            }
         }
 
         if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
             item {
-                Text(
-                    text = "Aturan 50/30/20 Budget",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = colorResource(R.color.text_primary),
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
-            }
-
-            // Render BudgetProgressCards in a grid
-            val allocations = getBudgetAllocations().entries.toList()
-            items(allocations.chunked(2)) { rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    rowItems.forEach { (budgetType, allocation) ->
-                        BudgetProgressCard(
-                            budgetAllocation = allocation,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(280.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            colorResource(R.color.background_100),
+                            RoundedCornerShape(16.dp)
                         )
-                    }
-                    // Fill remaining space if odd number of items
-                    repeat(2 - rowItems.size) {
-                        Spacer(modifier = Modifier.weight(1f))
+                        .padding(top = 24.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    ) {
+                        Text(
+                            text = "Aturan 50/30/20 Budget",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colorResource(R.color.text_primary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 24.dp),
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Left
+                        )
+                        
+                        val allocations = getBudgetAllocations().entries.toList()
+                        allocations.chunked(2).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                rowItems.forEach { (budgetType, allocation) ->
+                                    BudgetProgressCard(
+                                        budgetAllocation = allocation,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(280.dp)
+                                    )
+                                }
+                                repeat(2 - rowItems.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+
+                            if (rowItems != allocations.chunked(2).last()) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -637,9 +656,8 @@ private fun BudgetOverviewSection(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = colorResource(R.color.background_50)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            containerColor = colorResource(R.color.card_background).copy(alpha = 0f)
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -649,7 +667,7 @@ private fun BudgetOverviewSection(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold
                 ),
-                color = MaterialTheme.colorScheme.onSurface
+                color = colorResource(R.color.text_primary)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -664,7 +682,7 @@ private fun BudgetOverviewSection(
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Medium
                     ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = colorResource(R.color.text_primary)
                 )
 
                 Switch(
@@ -746,7 +764,7 @@ private fun BudgetOverviewSection(
                             label = "Pendapatan",
                             value = "Rp ${String.format("%,.0f", budgetReport.totalIncome)}",
                             icon = Icons.Default.TrendingUp,
-                            color = colorResource(R.color.text_on_primary)
+                            color = colorResource(R.color.background_200)
                         )
 
                         FinancialMetricItem(
@@ -763,14 +781,6 @@ private fun BudgetOverviewSection(
                     val savingsRate = if (budgetReport.totalIncome > 0) {
                         (savingsAmount / budgetReport.totalIncome) * 100
                     } else 0.0
-
-                    FinancialMetricItem(
-                        label = "Tabungan (${savingsRate.toInt()}%)",
-                        value = "Rp ${String.format("%,.0f", savingsAmount)}",
-                        icon = Icons.Default.Savings,
-                        color = if (savingsAmount >= 0) colorResource(R.color.background_100) else colorResource(R.color.error_red),
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 } else {
                     FinancialMetricItem(
                         label = "Total Pengeluaran Bulan Ini",
@@ -957,14 +967,14 @@ private fun FinancialMetricItem(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colorResource(R.color.text_secondary)
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium
                 ),
-                color = color
+                color = colorResource(R.color.text_primary)
             )
         }
     }

@@ -54,7 +54,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    viewModel: ChatViewModel = viewModel()
+    viewModel: ChatViewModel = viewModel(),
+    scanReceiptViewModel: ScanReceiptViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -63,6 +64,7 @@ fun HomeScreen(
     val messages by viewModel.messages.collectAsState()
     val isTyping by viewModel.isTyping.collectAsState()
     val scannedText by viewModel.scannedText.collectAsState()
+    val scanReceiptState by scanReceiptViewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
     var currentImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -119,6 +121,16 @@ fun HomeScreen(
     LaunchedEffect(currentImageUri) {
         currentImageUri?.let { uri ->
             cameraLauncher.launch(uri)
+        }
+    }
+
+    // Handle OCR completion and populate ChatInput with scanned text
+    LaunchedEffect(scanReceiptState.ocrResult) {
+        scanReceiptState.ocrResult?.let { ocrResult ->
+            if (ocrResult.extractedText.isNotBlank()) {
+                viewModel.setScannedText(ocrResult.extractedText)
+                scanReceiptViewModel.resetOcrResult()
+            }
         }
     }
 
@@ -211,6 +223,17 @@ fun HomeScreen(
                 },
                 onScanReceipt = {
                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                },
+                onImageSelected = { bitmap ->
+                    scope.launch {
+                        try {
+                            // Process the receipt image using ScanReceiptViewModel
+                            // The OCR result will be handled by LaunchedEffect above
+                            scanReceiptViewModel.onImageCaptured(bitmap)
+                        } catch (e: Exception) {
+                            snackbarHostState.showSnackbar("Gagal memproses gambar: ${e.message}")
+                        }
+                    }
                 },
                 scannedText = scannedText
             )
