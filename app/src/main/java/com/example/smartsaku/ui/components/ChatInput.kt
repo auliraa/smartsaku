@@ -94,7 +94,7 @@ fun ChatInput(
                 modifier = Modifier.padding(end = 8.dp),
                 shape = CircleShape,
                 colors = CardDefaults.cardColors(
-                    containerColor = colorResource(R.color.accent_green)
+                    containerColor = colorResource(R.color.primary_blue)
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {

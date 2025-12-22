@@ -11,7 +11,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -41,8 +43,9 @@ import kotlin.math.abs
 import com.example.smartsaku.R
 import com.example.smartsaku.domain.model.*
 import com.example.smartsaku.ui.components.charts.*
+import com.example.smartsaku.ui.components.BudgetRuleExplainerModal
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ReportScreen(
     onBack: () -> Unit,
@@ -220,6 +223,7 @@ fun ReportScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CategoriesTab(
     pieChartData: List<PieChartData>,
@@ -267,7 +271,6 @@ private fun CategoriesTab(
                 )
             }
 
-            // Transaction History when category section is collapsed
             AnimatedVisibility(
                 visible = !isCategorySectionExpanded,
                 enter = expandVertically(animationSpec = tween(300)),
@@ -279,15 +282,20 @@ private fun CategoriesTab(
                         .padding(horizontal = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    item {
-                        Text(
-                            text = "Transaksi Terbaru",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colorResource(R.color.text_primary),
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
+                    stickyHeader {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colorResource(R.color.background_light)
+                        ) {
+                            Text(
+                                text = "Transaksi Terbaru",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colorResource(R.color.text_primary),
+                                modifier = Modifier.padding(bottom = 8.dp, top = 8.dp)
+                            )
+                        }
                     }
 
                     items(recentExpenses) { expense ->
@@ -342,7 +350,6 @@ private fun CategoriesTab(
                         }
                         .padding(horizontal = 24.dp, vertical = 12.dp)
                 ) {
-                    // Swipe indicator line
                     Box(
                         modifier = Modifier
                             .width(40.dp)
@@ -359,13 +366,12 @@ private fun CategoriesTab(
                     Text(
                         text = "Kategori",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         ),
                         color = colorResource(R.color.text_primary)
                     )
                 }
 
-                // Category content with animation
                 AnimatedVisibility(
                     visible = isCategorySectionExpanded,
                     enter = expandVertically(animationSpec = tween(300)),
@@ -418,7 +424,7 @@ private fun TransactionHistoryItem(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colorResource(R.color.background_50)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -428,7 +434,6 @@ private fun TransactionHistoryItem(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Transaction details
             Column(
                 modifier = Modifier.weight(1f)
             ) {
@@ -498,7 +503,7 @@ private fun TrendsTab(
                 .fillMaxWidth()
                 .height(300.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = colorResource(R.color.background_50)
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
@@ -519,7 +524,7 @@ private fun TrendsTab(
         Text(
             text = "Insight Pengeluaran",
             style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             ),
             color = colorResource(R.color.text_primary)
         )
@@ -574,12 +579,12 @@ private fun BudgetTab(
             )
         }
 
-        if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0 && showIncomeInput) {
+        if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
             item {
                 Text(
                     text = "Aturan 50/30/20 Budget",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = colorResource(R.color.text_primary),
                     modifier = Modifier.padding(vertical = 16.dp)
@@ -620,11 +625,19 @@ private fun BudgetOverviewSection(
     onShowIncomeInputChange: (Boolean) -> Unit
 ) {
     var incomeText by remember { mutableStateOf("") }
+    var showBudgetRuleModal by remember { mutableStateOf(false) }
+
+    // Show modal when user turns on income input for the first time
+    LaunchedEffect(showIncomeInput) {
+        if (showIncomeInput && (budgetReport?.totalIncome == null || budgetReport.totalIncome <= 0)) {
+            showBudgetRuleModal = true
+        }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colorResource(R.color.background_50)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -724,7 +737,7 @@ private fun BudgetOverviewSection(
             Spacer(modifier = Modifier.height(16.dp))
 
             if (budgetReport != null) {
-                if (budgetReport.totalIncome > 0 && showIncomeInput) {
+                if (budgetReport.totalIncome > 0) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -733,14 +746,14 @@ private fun BudgetOverviewSection(
                             label = "Pendapatan",
                             value = "Rp ${String.format("%,.0f", budgetReport.totalIncome)}",
                             icon = Icons.Default.TrendingUp,
-                            color = colorResource(R.color.primary_shade_20)
+                            color = colorResource(R.color.text_on_primary)
                         )
 
                         FinancialMetricItem(
                             label = "Pengeluaran",
                             value = "Rp ${String.format("%,.0f", budgetReport.totalExpenses)}",
                             icon = Icons.Default.TrendingDown,
-                            color = colorResource(R.color.error_red)
+                            color = colorResource(R.color.background_200)
                         )
                     }
 
@@ -755,7 +768,7 @@ private fun BudgetOverviewSection(
                         label = "Tabungan (${savingsRate.toInt()}%)",
                         value = "Rp ${String.format("%,.0f", savingsAmount)}",
                         icon = Icons.Default.Savings,
-                        color = if (savingsAmount >= 0) colorResource(R.color.primary_shade_20) else colorResource(R.color.error_red),
+                        color = if (savingsAmount >= 0) colorResource(R.color.background_100) else colorResource(R.color.error_red),
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
@@ -770,6 +783,17 @@ private fun BudgetOverviewSection(
             }
         }
     }
+
+    // Budget Rule Explainer Modal
+    BudgetRuleExplainerModal(
+        isVisible = showBudgetRuleModal,
+        onDismiss = {
+            showBudgetRuleModal = false
+        },
+        onGetStarted = {
+            showBudgetRuleModal = false
+        }
+    )
 }
 
 @Composable
@@ -786,7 +810,7 @@ private fun QuickStatCard(
         Text(
             text = value,
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = color
             )
         )
@@ -810,7 +834,7 @@ private fun CategoryCard(
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colorResource(R.color.background_50)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -846,7 +870,7 @@ private fun CategoryCard(
                 Text(
                     text = "Rp ${String.format("%,.0f", amount)}",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = colorResource(R.color.text_primary)
                 )
@@ -871,7 +895,7 @@ private fun InsightCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colorResource(R.color.background_50)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -1023,7 +1047,7 @@ private fun RecommendationCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colorResource(R.color.background_50)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -1094,7 +1118,7 @@ private fun ExpenseInsightCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = colorResource(R.color.background_50)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {

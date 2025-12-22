@@ -12,41 +12,41 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = OrangePrimary80,
-    onPrimary = OrangePrimaryForeground80,
-    primaryContainer = OrangePrimary80,
-    onPrimaryContainer = OrangePrimaryForeground80,
-    secondary = OrangeSecondary80,
-    onSecondary = OrangeSecondaryForeground80,
-    background = OrangeBackground80,
-    onBackground = OrangeForeground80,
-    surface = OrangeBackground80,
-    onSurface = OrangeForeground80,
-    surfaceVariant = OrangeMuted80,
-    onSurfaceVariant = OrangeMutedForeground80,
-    outline = OrangeBorder80
+    primary = BluePrimary80,
+    onPrimary = BluePrimaryForeground80,
+    primaryContainer = BluePrimary80,
+    onPrimaryContainer = BluePrimaryForeground80,
+    secondary = BlueSecondary80,
+    onSecondary = BlueSecondaryForeground80,
+    background = BlueBackground80,
+    onBackground = BlueForeground80,
+    surface = BlueBackground80,
+    onSurface = BlueForeground80,
+    surfaceVariant = BlueMuted80,
+    onSurfaceVariant = BlueMutedForeground80,
+    outline = BlueBorder80
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = OrangePrimary,
-    onPrimary = OrangePrimaryForeground,
-    primaryContainer = OrangeSecondary,
-    onPrimaryContainer = OrangeSecondaryForeground,
-    secondary = OrangeSecondary,
-    onSecondary = OrangeSecondaryForeground,
-    background = OrangeBackground,
-    onBackground = OrangeForeground,
-    surface = OrangeBackground,
-    onSurface = OrangeForeground,
-    surfaceVariant = OrangeMuted,
-    onSurfaceVariant = OrangeMutedForeground,
-    outline = OrangeBorder
+    primary = BluePrimary,
+    onPrimary = BluePrimaryForeground,
+    primaryContainer = BlueSecondary,
+    onPrimaryContainer = BlueSecondaryForeground,
+    secondary = BlueSecondary,
+    onSecondary = BlueSecondaryForeground,
+    background = BlueBackground,
+    onBackground = BlueForeground,
+    surface = BlueBackground,
+    onSurface = BlueForeground,
+    surfaceVariant = BlueMuted,
+    onSurfaceVariant = BlueMutedForeground,
+    outline = BlueBorder
 )
 
 @Composable
 fun SmartsakuTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color disabled to use Shadcn Orange theme
+    // Dynamic color disabled to use blue theme
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {

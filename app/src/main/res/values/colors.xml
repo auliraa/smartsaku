@@ -31,10 +31,10 @@
     <color name="primary_shade_40">#01134B</color>
     <color name="primary_shade_50">#010B21</color>
 
-    <!-- Secondary Colors -->
-    <color name="accent_green">#f4856c</color>
-    <color name="accent_green_light">#f69a82</color>
-    <color name="accent_green_dark">#f27056</color>
+    <!-- Secondary Colors (changed from orange to blue) -->
+    <color name="accent_green">#577AE6</color>
+    <color name="accent_green_light">#819CF1</color>
+    <color name="accent_green_dark">#2D59E7</color>
 
     <!-- Accent Colors -->
     <color name="accent_yellow">#d9cc12</color>

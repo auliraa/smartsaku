@@ -25,7 +25,8 @@ data class ScanReceiptUiState(
     val editableExpense: Expense? = null,
     val error: String? = null,
     val isReviewMode: Boolean = false,
-    val isSaving: Boolean = false
+    val isSaving: Boolean = false,
+    val expenseSaved: Boolean = false
 )
 
 
@@ -173,13 +174,12 @@ class ScanReceiptViewModel : ViewModel() {
 
                 result.fold(
                     onSuccess = { savedExpense ->
-                        // Success - navigate back or show success message
+                        // Success - show success message
                         _uiState.value = _uiState.value.copy(
                             isSaving = false,
-                            isReviewMode = false
+                            isReviewMode = false,
+                            expenseSaved = true
                         )
-                        // Clear state for next scan
-                        clearState()
                     },
                     onFailure = { error ->
                         _uiState.value = _uiState.value.copy(
@@ -211,6 +211,11 @@ class ScanReceiptViewModel : ViewModel() {
 
     fun dismissError() {
         _uiState.value = _uiState.value.copy(error = null)
+    }
+
+    fun dismissSuccess() {
+        _uiState.value = _uiState.value.copy(expenseSaved = false)
+        clearState()
     }
 
     private fun clearState() {

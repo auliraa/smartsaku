@@ -5,10 +5,10 @@
     <color name="primary_blue_dark">#7b79f4</color>
     <color name="primary_blue_light">#9997f8</color>
 
-    <!-- Secondary Colors -->
-    <color name="accent_green">#93240b</color>
-    <color name="accent_green_light">#a6381c</color>
-    <color name="accent_green_dark">#7d1f09</color>
+    <!-- Secondary Colors (changed from orange to blue) -->
+    <color name="accent_green">#819CF1</color>
+    <color name="accent_green_light">#a2a0f8</color>
+    <color name="accent_green_dark">#577AE6</color>
 
     <!-- Accent Colors -->
     <color name="accent_yellow">#ede026</color>

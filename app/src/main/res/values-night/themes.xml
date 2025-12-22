@@ -7,7 +7,7 @@
         <item name="android:colorAccent">@color/accent_green</item>
 
         <!-- Typography -->
-        <item name="android:fontFamily">@font/rubik</item>
+        <item name="android:fontFamily">@font/dm_sans</item>
 
         <!-- Window background -->
         <item name="android:windowBackground">@color/background_light</item>

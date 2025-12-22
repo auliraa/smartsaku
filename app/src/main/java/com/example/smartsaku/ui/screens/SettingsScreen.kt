@@ -50,12 +50,6 @@ fun SettingsScreen(
                 onClick = { /* Handle security settings */ }
             ),
             SettingItem(
-                title = "Bahasa",
-                subtitle = "Bahasa Indonesia",
-                icon = Icons.Default.Language,
-                onClick = { /* Handle language settings */ }
-            ),
-            SettingItem(
                 title = "Tentang Aplikasi",
                 subtitle = "Versi 1.0.0",
                 icon = Icons.Default.Info,
@@ -72,7 +66,7 @@ fun SettingsScreen(
         // Header
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
+            color = colorResource(R.color.surface_white),
             shadowElevation = 2.dp
         ) {
             Row(
@@ -92,7 +86,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
-                    text = "Settings",
+                    text = "Pengaturan",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = colorResource(R.color.text_primary)
@@ -126,7 +120,7 @@ fun SettingItemCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable { item.onClick() },
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = colorResource(R.color.background_50)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         shape = RoundedCornerShape(12.dp)
     ) {

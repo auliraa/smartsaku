@@ -38,8 +38,13 @@ fun ScanReceiptScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Handle successful save
-    LaunchedEffect(uiState.editableExpense, uiState.isSaving, uiState.isReviewMode) {
-        if (!uiState.isSaving && !uiState.isReviewMode && uiState.editableExpense != null) {
+    LaunchedEffect(uiState.expenseSaved) {
+        if (uiState.expenseSaved) {
+            snackbarHostState.showSnackbar(
+                message = "Pengeluaran berhasil disimpan!",
+                duration = SnackbarDuration.Short
+            )
+            viewModel.dismissSuccess()
             onExpenseSaved()
         }
     }
@@ -189,11 +194,6 @@ private fun CameraPreview(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "📷",
-                style = MaterialTheme.typography.displayLarge,
-                color = Color.White
-            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -213,12 +213,6 @@ private fun CameraPreview(
                     containerColor = colorResource(R.color.primary_blue)
                 )
             ) {
-                Icon(
-                    imageVector = Icons.Default.Camera,
-                    contentDescription = "Capture",
-                    tint = Color.White
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Ambil Foto",
                     color = Color.White
@@ -386,8 +380,16 @@ private fun ReviewScreen(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+        OutlinedTextField(
+            value = editedExpense.note,
+            onValueChange = { newNote ->
+                editedExpense = editedExpense.copy(note = newNote)
+            },
+            label = { Text("Nama Pengeluaran") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // Amount field
         OutlinedTextField(
             value = editedExpense.amount.toString(),
             onValueChange = { newValue ->
@@ -401,7 +403,6 @@ private fun ReviewScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Category field
         OutlinedTextField(
             value = editedExpense.category,
             onValueChange = { },
@@ -418,20 +419,9 @@ private fun ReviewScreen(
             }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Note field
-        OutlinedTextField(
-            value = editedExpense.note,
-            onValueChange = { newNote ->
-                editedExpense = editedExpense.copy(note = newNote)
-            },
-            label = { Text("Catatan") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 2
-        )
-
         Spacer(modifier = Modifier.height(32.dp))
+
+
 
         // Action buttons
         Row(

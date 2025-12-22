@@ -120,8 +120,8 @@ fun LoginScreen(
                 enabled = !uiState.isLoading,
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colorResource(R.color.surface_white),
-                    contentColor = colorResource(R.color.text_primary),
+                    containerColor = colorResource(R.color.primary_blue),
+                    contentColor = colorResource(R.color.text_on_primary),
                     disabledContainerColor = colorResource(R.color.surface_light)
                 ),
                 elevation = ButtonDefaults.buttonElevation(

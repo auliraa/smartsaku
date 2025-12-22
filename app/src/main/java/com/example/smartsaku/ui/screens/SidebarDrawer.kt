@@ -80,7 +80,6 @@ fun SidebarDrawer(
             .width(280.dp)
             .background(colorResource(R.color.surface_white))
     ) {
-        // Profile Header Section with lighter background
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -89,14 +88,12 @@ fun SidebarDrawer(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            // User Profile Header
             when {
                 profileUiState.isLoading -> {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Placeholder profile picture
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
@@ -228,7 +225,7 @@ fun SidebarDrawer(
         // Bottom line after header
         HorizontalDivider(
             color = colorResource(R.color.primary_200),
-            thickness = 1.dp
+            thickness = 0.5.dp
         )
 
         // Menu Items Section

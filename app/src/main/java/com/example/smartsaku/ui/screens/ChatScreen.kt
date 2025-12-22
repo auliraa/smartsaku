@@ -57,7 +57,7 @@ fun ChatScreen(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = colorResource(R.color.surface_white),
+            color = colorResource(R.color.background_100),
             shadowElevation = 2.dp
         ) {
             Row(
@@ -209,7 +209,7 @@ fun ChatScreen(
             },
             text = {
                 Text(
-                    text = "Kamu sedang mengobrol dengan asisten AI Smartsaku yang akan membantu menganalisis dan mengkategorikan pengeluaranmu secara otomatis. \nCukup ceritakan aktivitas harianmu, dan Smartsaku akan mencatat pengeluaran yang kamu sebutkan!",
+                    text = "Anda sedang mengobrol dengan asisten AI Smartsaku yang akan membantu menganalisis dan mengkategorikan pengeluaran Anda secara otomatis",
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = 20.sp
                 )
@@ -277,7 +277,7 @@ fun MessageBubble(
     val backgroundColor = if (isFromUser) {
         colorResource(R.color.primary_blue)
     } else {
-        colorResource(R.color.background_100)
+        colorResource(R.color.background_50)
     }
 
     val textColor = if (isFromUser) {
