@@ -142,14 +142,47 @@ class ChatViewModel(
         val amount = extractAmount(lowerText) ?: return null
 
         val category = detectCategory(lowerText)
+        val expenseName = generateExpenseName(text, category)
 
         return Expense(
             id = UUID.randomUUID().toString(),
             userId = "", // Will be set by repository
             amount = amount,
             category = category,
-            note = text
+            note = expenseName
         )
+    }
+
+    private fun generateExpenseName(text: String, category: String): String {
+        // For OCR text (usually long), try to extract meaningful parts
+        if (text.length > 100) {
+            // Look for shop names in common patterns
+            val shopPatterns = listOf(
+                Regex("""(\w+\s*Shop)""", RegexOption.IGNORE_CASE),
+                Regex("""(\w+\s*Store)""", RegexOption.IGNORE_CASE),
+                Regex("""(\w+\s*Mart)""", RegexOption.IGNORE_CASE),
+                Regex("""(\w+\s*Market)""", RegexOption.IGNORE_CASE)
+            )
+
+            shopPatterns.forEach { pattern ->
+                val match = pattern.find(text)
+                if (match != null) {
+                    return "Belanja di ${match.value}"
+                }
+            }
+
+            // If no shop name found, create generic name based on category
+            return when (category) {
+                "Makanan & Minuman" -> "Pembelian Makanan"
+                "Transportasi" -> "Biaya Transportasi"
+                "Belanja" -> "Pembelian Retail"
+                "Tagihan" -> "Pembayaran Tagihan"
+                else -> "Pengeluaran $category"
+            }
+        } else {
+            // For short manual input, clean and return
+            return text.take(50).trim()
+        }
     }
 
     private fun extractAmount(text: String): Double? {

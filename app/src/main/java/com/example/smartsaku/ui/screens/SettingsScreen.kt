@@ -157,12 +157,6 @@ fun SettingItemCard(
                 )
             }
 
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Navigate",
-                tint = colorResource(R.color.text_secondary),
-                modifier = Modifier.size(20.dp)
-            )
         }
     }
 }

@@ -56,7 +56,7 @@ class OpenAIService(
                 userId = "", // Will be set by repository
                 amount = aiResponse.amount ?: 0.0,
                 category = aiResponse.category ?: "Lainnya",
-                note = text
+                note = aiResponse.expenseName ?: text.take(50) // Use AI-generated name or fallback to truncated text
             )
 
             val result = AIExpenseResult(
@@ -328,6 +328,12 @@ class OpenAIService(
 
         Tugasmu adalah menganalisis teks input dan menentukan apakah itu catatan pengeluaran, lalu mengekstrak informasi yang relevan.
 
+        Untuk expenseName (nama pengeluaran), buat nama yang singkat dan bermakna:
+        - Jika input dari OCR struk: ekstrak nama toko + item utama (contoh: "Belanja di Indomaret - Snack", "Karis Jaya Shop - Groceries")
+        - Jika input manual sederhana: gunakan deskripsi yang jelas (contoh: "Mie Ayam", "Ojek Online", "Bayar Listrik")
+        - Maksimal 50 karakter, hindari detail seperti alamat atau nomor transaksi
+        - Fokus pada esensi pengeluarannya
+
         Kategori yang tersedia:
         - Makanan & Minuman: makanan, minuman, restoran, cafe, dll
         - Transportasi: ojol, taksi, bensin, parkir, tol, dll
@@ -344,18 +350,17 @@ class OpenAIService(
           "isExpense": boolean,
           "amount": number atau null,
           "category": string atau null,
+          "expenseName": string atau null,
           "confidence": number (0.0-1.0),
           "reasoning": string
         }
 
         Contoh format yang harus dipahami:
-        - "beli mie ayam 13000" -> amount: 13000, category: "Makanan & Minuman"
-        - "transport ojol 25k" -> amount: 25000, category: "Transportasi"
-        - "belanja bulanan 500.000" -> amount: 500000, category: "Belanja"
-        - "bayar listrik 150rb" -> amount: 150000, category: "Tagihan"
-        - "beli saham 1000000" -> amount: 1000000, category: "Tabungan"
-        - "beli bitcoin 500000" -> amount: 500000, category: "Tabungan"
-        - "investasi emas 2000000" -> amount: 2000000, category: "Tabungan"
+        - "beli mie ayam 13000" -> amount: 13000, category: "Makanan & Minuman", expenseName: "Mie Ayam"
+        - "transport ojol 25k" -> amount: 25000, category: "Transportasi", expenseName: "Ojek Online"
+        - "belanja bulanan 500.000" -> amount: 500000, category: "Belanja", expenseName: "Belanja Bulanan"
+        - "bayar listrik 150rb" -> amount: 150000, category: "Tagihan", expenseName: "Bayar Listrik"
+        - OCR struk toko -> ekstrak nama toko dan item utama, contoh: "Karis Jaya Shop - Groceries"
         """
 
         private const val RESPONSE_GENERATION_SYSTEM_PROMPT = """
@@ -420,6 +425,7 @@ class OpenAIService(
         val isExpense: Boolean,
         val amount: Double? = null,
         val category: String? = null,
+        val expenseName: String? = null,
         val confidence: Double? = null,
         val reasoning: String? = null
     )
