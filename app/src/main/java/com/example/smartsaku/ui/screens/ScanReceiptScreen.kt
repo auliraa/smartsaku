@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
@@ -330,6 +331,27 @@ private fun WelcomeScreen(
     onStartScanning: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cameraCapture = remember { com.example.smartsaku.utils.CameraCapture(context) }
+    val viewModel: ScanReceiptViewModel = viewModel()
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            scope.launch {
+                try {
+                    val bitmap = cameraCapture.loadBitmapFromUri(it)
+                    if (bitmap != null) {
+                        viewModel.onImageCaptured(bitmap)
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+    }
     Column(
         modifier = modifier.padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -355,7 +377,7 @@ private fun WelcomeScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Foto struk belanja Anda dan biarkan AI menganalisis pengeluaran secara otomatis",
+            text = "Ambil foto struk atau upload dari galeri, lalu biarkan AI menganalisis pengeluaran secara otomatis",
             style = MaterialTheme.typography.bodyLarge,
             color = colorResource(R.color.text_secondary),
             textAlign = TextAlign.Center,
@@ -364,6 +386,7 @@ private fun WelcomeScreen(
 
         Spacer(modifier = Modifier.height(48.dp))
 
+        // Primary option: Take photo with camera
         Button(
             onClick = onStartScanning,
             modifier = Modifier
@@ -382,12 +405,53 @@ private fun WelcomeScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Mulai Scan",
+                text = "Ambil Foto Struk",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 color = colorResource(R.color.text_on_primary)
             )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Secondary option: Upload from gallery
+        OutlinedButton(
+            onClick = {
+                galleryLauncher.launch("image/*")
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = colorResource(R.color.primary_blue)
+            ),
+            border = BorderStroke(1.dp, colorResource(R.color.primary_blue))
+        ) {
+            Icon(
+                imageVector = Icons.Default.Image,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = colorResource(R.color.primary_blue)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Upload dari Galeri",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                color = colorResource(R.color.primary_blue)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Helper text
+        Text(
+            text = "💡 Tip: Pastikan struk terlihat jelas dan tidak terpotong",
+            style = MaterialTheme.typography.bodySmall,
+            color = colorResource(R.color.text_secondary),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
     }
 }
 

@@ -4,6 +4,8 @@ import android.widget.Space
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.text.DecimalFormat
+import java.text.NumberFormat
 import com.example.smartsaku.domain.model.Expense
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -31,9 +33,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,8 +80,8 @@ fun ReportScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .padding(top = 24.dp),
+                    .padding(horizontal = 16.dp, vertical = 20.dp)
+                    .padding(top = 32.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -561,12 +567,18 @@ private fun BudgetTab(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(vertical = 24.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
     ) {
         item {
-            Box(
-                modifier = Modifier.padding(horizontal = 24.dp)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = colorResource(R.color.background_50)
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 BudgetOverviewSection(
                     budgetReport = budgetReport,
@@ -579,54 +591,50 @@ private fun BudgetTab(
 
         if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
             item {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
                         .background(
-                            colorResource(R.color.background_100),
-                            RoundedCornerShape(16.dp)
+                            colorResource(R.color.background_200).copy(0.5f),
+                            RoundedCornerShape(12.dp)
                         )
-                        .padding(top = 24.dp)
+                        .padding(24.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 24.dp)
-                    ) {
-                        Text(
-                            text = "Aturan 50/30/20 Budget",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold
-                            ),
-                            color = colorResource(R.color.text_primary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 24.dp),
-                            maxLines = 2,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Left
-                        )
-                        
-                        val allocations = getBudgetAllocations().entries.toList()
-                        allocations.chunked(2).forEach { rowItems ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                rowItems.forEach { (budgetType, allocation) ->
-                                    BudgetProgressCard(
-                                        budgetAllocation = allocation,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(280.dp)
-                                    )
-                                }
-                                repeat(2 - rowItems.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
+                    Text(
+                        text = "Aturan 50/30/20 Budget",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colorResource(R.color.text_primary),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                            if (rowItems != allocations.chunked(2).last()) {
-                                Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    val allocations = getBudgetAllocations().entries.toList()
+                    val chunkedAllocations = allocations.chunked(2)
+
+                    chunkedAllocations.forEachIndexed { index, rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowItems.forEach { (budgetType, allocation) ->
+                                BudgetProgressCard(
+                                    budgetAllocation = allocation,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(280.dp)
+                                )
                             }
+                            repeat(2 - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+
+                        if (index < chunkedAllocations.size - 1) {
+                            Spacer(modifier = Modifier.height(12.dp))
                         }
                     }
                 }
@@ -645,11 +653,19 @@ private fun BudgetOverviewSection(
 ) {
     var incomeText by remember { mutableStateOf("") }
     var showBudgetRuleModal by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
 
     // Show modal when user turns on income input for the first time
     LaunchedEffect(showIncomeInput) {
         if (showIncomeInput && (budgetReport?.totalIncome == null || budgetReport.totalIncome <= 0)) {
             showBudgetRuleModal = true
+        }
+    }
+
+    // Update input field when budget report changes
+    LaunchedEffect(budgetReport?.totalIncome) {
+        if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
+            incomeText = String.format("%.0f", budgetReport.totalIncome)
         }
     }
 
@@ -672,35 +688,76 @@ private fun BudgetOverviewSection(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Input Pendapatan Bulanan",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium
-                    ),
-                    color = colorResource(R.color.text_primary)
-                )
-
-                Switch(
-                    checked = showIncomeInput,
-                    onCheckedChange = {
-                        onShowIncomeInputChange(it)
-                        if (!it) {
-                            incomeText = ""
-                            onIncomeUpdate(0.0)
-                        }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = colorResource(R.color.primary_blue),
-                        checkedTrackColor = colorResource(R.color.text_primary),
-                        uncheckedThumbColor = colorResource(R.color.text_hint),
-                        uncheckedTrackColor = colorResource(R.color.text_hint).copy(alpha = 0.3f)
+            // Show different UI based on whether income has been set
+            if (budgetReport?.totalIncome != null && budgetReport.totalIncome > 0) {
+                // Income has been set - show edit button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Pendapatan Bulanan",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colorResource(R.color.text_primary)
                     )
-                )
+
+                    TextButton(
+                        onClick = {
+                            onShowIncomeInputChange(true)
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = colorResource(R.color.primary_blue)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit income",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Edit",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Medium
+                            )
+                        )
+                    }
+                }
+            } else {
+                // Income not set - show toggle
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Input Pendapatan Bulanan",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = colorResource(R.color.text_primary)
+                    )
+
+                    Switch(
+                        checked = showIncomeInput,
+                        onCheckedChange = {
+                            onShowIncomeInputChange(it)
+                            if (!it) {
+                                incomeText = ""
+                                onIncomeUpdate(0.0)
+                            }
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = colorResource(R.color.primary_blue),
+                            checkedTrackColor = colorResource(R.color.text_primary),
+                            uncheckedThumbColor = colorResource(R.color.text_hint),
+                            uncheckedTrackColor = colorResource(R.color.text_hint).copy(alpha = 0.3f)
+                        )
+                    )
+                }
             }
 
             if (showIncomeInput) {
@@ -713,11 +770,11 @@ private fun BudgetOverviewSection(
                     OutlinedTextField(
                         value = incomeText,
                         onValueChange = { newValue ->
-                            val filtered = newValue.filter { it.isDigit() || it == '.' || it == ',' }
-                            incomeText = filtered
+                            val cleanInput = removeFormatting(newValue)
+                            incomeText = formatNumberWithSeparators(cleanInput)
                         },
                         label = { Text("Pendapatan (Rp)") },
-                        placeholder = { Text("Contoh: 5000000") },
+                        placeholder = { Text("Contoh: 5,000,000") },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.AttachMoney,
@@ -725,6 +782,9 @@ private fun BudgetOverviewSection(
                                 tint = colorResource(R.color.text_primary)
                             )
                         },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -732,10 +792,15 @@ private fun BudgetOverviewSection(
                     Button(
                         onClick = {
                             try {
-                                val cleanValue = incomeText.replace(",", "").replace(".", "")
+                                val cleanValue = removeFormatting(incomeText)
                                 if (cleanValue.isNotEmpty()) {
                                     val income = cleanValue.toDouble()
                                     onIncomeUpdate(income)
+                                    // Hide the input field after applying
+                                    onShowIncomeInputChange(false)
+                                    incomeText = ""
+                                    // Clear focus from the input field
+                                    focusManager.clearFocus()
                                 }
                             } catch (e: NumberFormatException) {
                             }
@@ -1139,7 +1204,7 @@ private fun ExpenseInsightCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colorResource(R.color.primary_tint_60),
+                tint = colorResource(R.color.text_secondary),
                 modifier = Modifier.size(24.dp)
             )
 
@@ -1182,6 +1247,11 @@ private fun PeriodDropdown(
 
     Surface(
         modifier = modifier
+            .clickable {
+                // Cycle to next period on click
+                val newIndex = if (currentIndex < periodOptions.size - 1) currentIndex + 1 else 0
+                onPeriodSelected(periodOptions[newIndex].first)
+            }
             .pointerInput(Unit) {
                 detectDragGestures { _, dragAmount ->
                     val threshold = 30.dp.toPx()
@@ -1263,4 +1333,23 @@ private fun formatDateFromISO(isoDate: String): String {
     } catch (e: Exception) {
         isoDate.ifBlank { "Unknown Date" }
     }
+}
+
+private fun formatNumberWithSeparators(input: String): String {
+    val digits = input.filter { it.isDigit() }
+    return if (digits.isNotEmpty()) {
+        try {
+            val number = digits.toLong()
+            val formatter = NumberFormat.getNumberInstance(Locale.US)
+            formatter.format(number)
+        } catch (e: NumberFormatException) {
+            digits
+        }
+    } else {
+        ""
+    }
+}
+
+private fun removeFormatting(input: String): String {
+    return input.replace(",", "").replace(".", "").filter { it.isDigit() }
 }

@@ -108,7 +108,7 @@ fun BudgetProgressCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 BudgetDetailRow(
-                    label = "Anggaran",
+                    label = "Budget",
                     value = "Rp ${String.format("%,.0f", budgetAllocation.allocated)}",
                     color = colorResource(R.color.text_secondary)
                 )
@@ -204,9 +204,11 @@ private fun BudgetDetailRow(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelSmall,
             color = colorResource(R.color.text_secondary),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
         Text(
             text = value,

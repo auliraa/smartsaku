@@ -16,19 +16,19 @@
     <color name="accent_yellow_dark">#d4c620</color>
 
     <!-- Background Colors - Dark Mode -->
-    <color name="background_light">#040321</color>
-    <color name="background_white">#040321</color>
-    <color name="surface_white">#040321</color>
-    <color name="surface_light">#040321</color>
+    <color name="background_light">#050333</color>
+    <color name="background_white">#050333</color>
+    <color name="surface_white">#050333</color>
+    <color name="surface_light">#050333</color>
 
     <!-- Text Colors -->
     <color name="text_primary">#eae8fd</color>
     <color name="text_secondary">#aaa2f6</color>
     <color name="text_hint">#8073f2</color>
-    <color name="text_on_primary">#040217</color>
+    <color name="text_on_primary">#050333</color>
 
     <!-- Card and Surface Colors -->
-    <color name="card_background">#06042f</color>
+    <color name="card_background">#050333</color>
     <color name="card_stroke">#0b095d</color>
 
     <!-- Status Colors -->

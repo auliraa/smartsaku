@@ -6,6 +6,58 @@ import java.time.format.DateTimeFormatter
 
 class BudgetAnalyzer {
 
+    suspend fun analyzeBudgetForPeriod(
+        expenses: List<Expense>,
+        monthlyIncome: Double = 0.0,
+        period: PeriodType
+    ): BudgetReport {
+        // Use the provided expenses directly (they're already filtered by period)
+        val periodExpenses = expenses
+
+        // Calculate total expenses by budget type
+        val budgetTypeExpenses = calculateBudgetTypeExpenses(periodExpenses)
+
+        // Adjust income based on period
+        val periodIncome = adjustIncomeForPeriod(monthlyIncome, period)
+
+        // Create budget allocations based on 50/30/20 rule (only if income is provided)
+        val budgetAllocations = if (periodIncome > 0) {
+            createBudgetAllocations(periodIncome, budgetTypeExpenses)
+        } else {
+            emptyMap()
+        }
+
+        // Calculate category breakdown
+        val categoryBreakdown = calculateCategoryBreakdown(periodExpenses)
+
+        // Get trend data appropriate for the period
+        val monthlyTrend = calculateTrendForPeriod(expenses, period)
+
+        // Generate AI recommendations
+        val recommendations = if (periodIncome > 0) {
+            generateRecommendations(budgetAllocations, categoryBreakdown)
+        } else {
+            generateCategoryRecommendations(categoryBreakdown, periodExpenses.sumOf { it.amount })
+        }
+
+        val now = LocalDateTime.now()
+        val (startDate, endDate) = getPeriodDates(period, now)
+
+        return BudgetReport(
+            totalIncome = periodIncome,
+            totalExpenses = periodExpenses.sumOf { it.amount },
+            budgetAllocations = budgetAllocations,
+            categoryBreakdown = categoryBreakdown,
+            monthlyTrend = monthlyTrend,
+            recommendations = recommendations,
+            period = ReportPeriod(
+                startDate = startDate,
+                endDate = endDate,
+                type = period
+            )
+        )
+    }
+
     suspend fun analyzeBudget(
         expenses: List<Expense>,
         monthlyIncome: Double = 0.0
@@ -276,6 +328,60 @@ class BudgetAnalyzer {
             11 -> "November"
             12 -> "Desember"
             else -> "Unknown"
+        }
+    }
+
+    private fun adjustIncomeForPeriod(monthlyIncome: Double, period: PeriodType): Double {
+        return when (period) {
+            PeriodType.WEEKLY -> monthlyIncome / 4.0 // Approximate weekly income
+            PeriodType.MONTHLY -> monthlyIncome
+            PeriodType.YEARLY -> monthlyIncome * 12.0
+            PeriodType.QUARTERLY -> monthlyIncome * 3.0
+        }
+    }
+
+    private fun calculateTrendForPeriod(expenses: List<Expense>, period: PeriodType): List<MonthlyData> {
+        return when (period) {
+            PeriodType.WEEKLY, PeriodType.MONTHLY -> {
+                // For weekly/monthly, show recent monthly trend
+                calculateMonthlyTrend(expenses, 3)
+            }
+            PeriodType.YEARLY -> {
+                // For yearly, show monthly breakdown of current year
+                calculateMonthlyTrend(expenses, 12)
+            }
+            PeriodType.QUARTERLY -> {
+                // For quarterly, show monthly breakdown of current quarter
+                calculateMonthlyTrend(expenses, 3)
+            }
+        }
+    }
+
+    private fun getPeriodDates(period: PeriodType, now: LocalDateTime): Pair<String, String> {
+        val formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+
+        return when (period) {
+            PeriodType.WEEKLY -> {
+                val startOfWeek = now.minusDays(7)
+                Pair(startOfWeek.format(formatter), now.format(formatter))
+            }
+            PeriodType.MONTHLY -> {
+                val startOfMonth = now.withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0)
+                val endOfMonth = now.withDayOfMonth(now.toLocalDate().lengthOfMonth()).withHour(23).withMinute(59).withSecond(59)
+                Pair(startOfMonth.format(formatter), endOfMonth.format(formatter))
+            }
+            PeriodType.YEARLY -> {
+                val startOfYear = now.withDayOfYear(1).withHour(0).withMinute(0).withSecond(0)
+                val endOfYear = now.withMonth(12).withDayOfMonth(31).withHour(23).withMinute(59).withSecond(59)
+                Pair(startOfYear.format(formatter), endOfYear.format(formatter))
+            }
+            PeriodType.QUARTERLY -> {
+                val quarter = (now.monthValue - 1) / 3
+                val startMonth = quarter * 3 + 1
+                val startOfQuarter = now.withMonth(startMonth).withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0)
+                val endOfQuarter = startOfQuarter.plusMonths(3).minusDays(1).withHour(23).withMinute(59).withSecond(59)
+                Pair(startOfQuarter.format(formatter), endOfQuarter.format(formatter))
+            }
         }
     }
 }

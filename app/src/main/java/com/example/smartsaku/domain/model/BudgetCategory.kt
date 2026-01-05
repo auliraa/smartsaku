@@ -40,9 +40,20 @@ enum class BudgetCategory(val budgetType: BudgetType, val displayName: String) {
 
     companion object {
         fun fromString(category: String): BudgetCategory? {
-            return values().find {
-                it.displayName.equals(category, ignoreCase = true) ||
-                it.name.equals(category, ignoreCase = true)
+            return when (category.lowercase()) {
+                "makanan & minuman", "makanan", "makanan&minuman" -> FOOD
+                "transportasi" -> TRANSPORTATION
+                "belanja" -> SHOPPING
+                "hiburan" -> ENTERTAINMENT
+                "tagihan" -> UTILITIES
+                "kesehatan" -> HEALTHCARE
+                "pendidikan" -> EDUCATION
+                "tabungan" -> EMERGENCY_FUND
+                "lainnya" -> ENTERTAINMENT // Default to wants for unspecified categories
+                else -> values().find {
+                    it.displayName.equals(category, ignoreCase = true) ||
+                    it.name.equals(category, ignoreCase = true)
+                }
             }
         }
 

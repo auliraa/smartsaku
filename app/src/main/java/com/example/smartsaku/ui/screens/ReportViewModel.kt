@@ -8,6 +8,8 @@ import com.example.smartsaku.data.repository.FirestoreExpenseRepository
 import com.example.smartsaku.domain.model.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 data class ReportUiState(
     val isLoading: Boolean = true,
@@ -183,12 +185,170 @@ class ReportViewModel : ViewModel() {
 
     fun updateSelectedPeriod(period: PeriodType) {
         _uiState.value = _uiState.value.copy(selectedPeriod = period)
-        // TODO: Implement period-specific data loading
-        loadReportData()
+        loadReportDataForPeriod(period)
+    }
+
+    private fun loadReportDataForPeriod(period: PeriodType) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
+            try {
+                kotlinx.coroutines.delay(100)
+
+                val (startDate, endDate) = getDateRangeForPeriod(period)
+
+                // Get expenses for the specific period
+                val expenses = expenseRepository.getExpensesByDateRange(startDate, endDate)
+
+                // Generate budget report with period-specific data
+                val budgetReport = budgetAnalyzer.analyzeBudgetForPeriod(
+                    expenses = expenses,
+                    monthlyIncome = _uiState.value.monthlyIncome,
+                    period = period
+                )
+
+                // Generate chart data from the filtered expenses
+                val pieChartData = generatePieChartData(expenses)
+                val lineChartData = generateLineChartData(expenses, period)
+
+                // Sort expenses by newest first and take top 5
+                val recentExpenses = expenses
+                    .sortedByDescending { it.createdAt }
+                    .take(5)
+
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    budgetReport = budgetReport,
+                    pieChartData = pieChartData,
+                    lineChartData = lineChartData,
+                    recentExpenses = recentExpenses
+                )
+
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = e.message ?: "Terjadi kesalahan saat memuat data laporan"
+                )
+            }
+        }
+    }
+
+    private fun getDateRangeForPeriod(period: PeriodType): Pair<String, String> {
+        val now = LocalDateTime.now()
+        val formatter = DateTimeFormatter.ISO_LOCAL_DATE_TIME
+
+        return when (period) {
+            PeriodType.WEEKLY -> {
+                val startOfWeek = now.minusDays(7)
+                Pair(startOfWeek.format(formatter), now.format(formatter))
+            }
+            PeriodType.MONTHLY -> {
+                val startOfMonth = now.withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0)
+                val endOfMonth = now.withDayOfMonth(now.month.length(now.year == 2024)).withHour(23).withMinute(59).withSecond(59)
+                Pair(startOfMonth.format(formatter), endOfMonth.format(formatter))
+            }
+            PeriodType.YEARLY -> {
+                val startOfYear = now.withDayOfYear(1).withHour(0).withMinute(0).withSecond(0)
+                val endOfYear = now.withMonth(12).withDayOfMonth(31).withHour(23).withMinute(59).withSecond(59)
+                Pair(startOfYear.format(formatter), endOfYear.format(formatter))
+            }
+            PeriodType.QUARTERLY -> {
+                val quarter = (now.monthValue - 1) / 3
+                val startMonth = quarter * 3 + 1
+                val startOfQuarter = now.withMonth(startMonth).withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0)
+                val endOfQuarter = startOfQuarter.plusMonths(3).minusDays(1).withHour(23).withMinute(59).withSecond(59)
+                Pair(startOfQuarter.format(formatter), endOfQuarter.format(formatter))
+            }
+        }
+    }
+
+    private fun generatePieChartData(expenses: List<Expense>): List<PieChartData> {
+        val categoryTotals = expenses.groupBy { it.category }
+            .mapValues { (_, expenses) -> expenses.sumOf { it.amount } }
+
+        return categoryTotals.map { (category, amount) ->
+            PieChartData(
+                label = category,
+                value = amount,
+                color = getCategoryColor(category)
+            )
+        }
+    }
+
+    private fun generateLineChartData(expenses: List<Expense>, period: PeriodType): List<LineChartData> {
+        return when (period) {
+            PeriodType.WEEKLY -> {
+                // Group by day for weekly view
+                val dailyData = expenses.groupBy {
+                    val date = LocalDateTime.parse(it.createdAt ?: "", DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    date.toLocalDate().toString()
+                }.mapValues { (_, expenses) -> expenses.sumOf { it.amount } }
+
+                dailyData.map { (date, amount) ->
+                    LineChartData(date = date, value = amount)
+                }.sortedBy { it.date }
+            }
+            PeriodType.MONTHLY -> {
+                // Group by day for monthly view
+                val dailyData = expenses.groupBy {
+                    val date = LocalDateTime.parse(it.createdAt ?: "", DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    "${date.dayOfMonth}"
+                }.mapValues { (_, expenses) -> expenses.sumOf { it.amount } }
+
+                dailyData.map { (day, amount) ->
+                    LineChartData(date = "Day $day", value = amount)
+                }.sortedBy { it.date }
+            }
+            PeriodType.YEARLY -> {
+                // Group by month for yearly view
+                val monthlyData = expenses.groupBy {
+                    val date = LocalDateTime.parse(it.createdAt ?: "", DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    getMonthName(date.monthValue)
+                }.mapValues { (_, expenses) -> expenses.sumOf { it.amount } }
+
+                monthlyData.map { (month, amount) ->
+                    LineChartData(date = month, value = amount)
+                }
+            }
+            PeriodType.QUARTERLY -> {
+                // Group by month for quarterly view
+                val monthlyData = expenses.groupBy {
+                    val date = LocalDateTime.parse(it.createdAt ?: "", DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    getMonthName(date.monthValue)
+                }.mapValues { (_, expenses) -> expenses.sumOf { it.amount } }
+
+                monthlyData.map { (month, amount) ->
+                    LineChartData(date = month, value = amount)
+                }
+            }
+        }
+    }
+
+    private fun getCategoryColor(categoryName: String): androidx.compose.ui.graphics.Color {
+        return com.example.smartsaku.ui.theme.StaticCategoryColors.getColor(categoryName)
+    }
+
+    private fun getMonthName(month: Int): String {
+        return when (month) {
+            1 -> "Jan"
+            2 -> "Feb"
+            3 -> "Mar"
+            4 -> "Apr"
+            5 -> "May"
+            6 -> "Jun"
+            7 -> "Jul"
+            8 -> "Aug"
+            9 -> "Sep"
+            10 -> "Oct"
+            11 -> "Nov"
+            12 -> "Dec"
+            else -> "Unknown"
+        }
     }
 
     fun refreshData() {
-        loadReportData()
+        val currentPeriod = _uiState.value.selectedPeriod
+        loadReportDataForPeriod(currentPeriod)
     }
 
     fun dismissError() {

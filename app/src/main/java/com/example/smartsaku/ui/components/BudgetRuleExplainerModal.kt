@@ -93,7 +93,7 @@ fun BudgetRuleExplainerModal(
                 colors = CardDefaults.cardColors(
                     containerColor = colorResource(R.color.background_50)
                 ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier
