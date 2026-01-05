@@ -113,7 +113,7 @@ class ScanReceiptViewModel : ViewModel() {
             userId = "", // Will be set by repository
             amount = 0.0, // User will need to enter this
             category = "Lainnya", // User can change this
-            note = "", // Leave empty for user to fill
+            note = "Pengeluaran", // Default name when OCR fails
             createdAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
         )
 
@@ -136,7 +136,7 @@ class ScanReceiptViewModel : ViewModel() {
                             userId = "", // Will be set by repository
                             amount = parsedReceipt.totalAmount,
                             category = parsedReceipt.category,
-                            note = "", // Leave empty for user to fill
+                            note = parsedReceipt.merchantName.ifEmpty { "Pengeluaran" },
                             createdAt = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                         )
 

@@ -295,16 +295,18 @@ class OpenAIService(
 
             Input pengguna: "$originalText"
             Kategori: ${expense.category}
-            Nominal: ${expense.amount}
-            Total pengeluaran hari ini: $totalExpenses
+            Nominal: Rp ${String.format("%,.0f", expense.amount)}
+            Total pengeluaran hari ini: Rp ${String.format("%,.0f", totalExpenses)}
 
             Buat respons yang:
-            - Mengkonfirmasi pengeluaran berhasil dicatat
-            - Menyebutkan kategori dan nominal
+            - Mengkonfirmasi pengeluaran berhasil dicatat dengan menyebutkan item/deskripsi
+            - WAJIB menyebutkan kategori "${expense.category}" di awal atau pertengahan respons
+            - Menyebutkan nominal yang diformat
             - Enter (line kosong)
-            - Memberikan tips atau insight keuangan yang relevan
-            - Maksimal 2-3 kalimat
-            - Gunakan bahasa Indonesia yang natural dan ramah
+            - Memberikan tips atau insight keuangan yang relevan dan praktis untuk kategori ${expense.category}
+            - Insight bisa berupa tips hemat, saran pengelolaan, atau motivasi
+            - Total 2-3 kalimat, ramah dan natural dalam bahasa Indonesia
+            - Jangan lupa menyebutkan kategorinya!
             """.trimIndent()
         } else {
             """
@@ -368,12 +370,21 @@ class OpenAIService(
 
         Tugasmu adalah memberikan respons yang natural, informatif, dan mendorong kebiasaan financial yang baik.
 
+        PENTING: Ketika pengeluaran berhasil dicatat, SELALU menyebutkan kategori pengeluarannya dalam respons!
+
         Gaya komunikasi:
         - Ramah dan personal
         - Gunakan bahasa Indonesia yang natural
-        - Berikan tips atau insight yang relevan
-        - Singkat tapi informatif
+        - WAJIB menyebutkan kategori pengeluaran (seperti "Makanan & Minuman", "Transportasi", dll)
+        - Berikan tips atau insight keuangan yang spesifik untuk kategori tersebut
+        - Singkat tapi informatif dan actionable
         - Sesekali berikan motivasi atau pujian
+        - Format: konfirmasi + kategori + nominal, lalu line kosong, kemudian insight/tips
+
+        Contoh respons yang baik:
+        "Pengeluaran untuk Iced Latte di Arah Coffee sebesar Rp30.900 sudah berhasil dicatat dalam kategori Makanan & Minuman!
+
+        Semangat mengelola keuangan!"
         """
 
         private const val BUDGET_RECOMMENDATION_SYSTEM_PROMPT = """

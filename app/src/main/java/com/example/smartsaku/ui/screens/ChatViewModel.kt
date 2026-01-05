@@ -76,31 +76,37 @@ class ChatViewModel(
             _isTyping.value = true
             delay(800)
 
-            // Try AI parsing first, fallback to rule-based parsing
-            val expense = parseExpenseWithAI(text) ?: parseExpenseRuleBased(text)
-            val totalExpenses = _expenses.value.sumOf { it.amount }
-
-            val responseText = if (expense != null) {
-                // Save to Firestore
-                val result = expenseRepository.createExpense(expense)
-                result.onSuccess { savedExpense ->
-                    _expenses.value = _expenses.value + savedExpense
-                }
-
-                result.fold(
-                    onSuccess = {
-                        // Try to generate AI response, fallback to simple response
-                        generateAIResponse(expense, text, totalExpenses + expense.amount)
-                            ?: generateSuccessResponse(expense)
-                    },
-                    onFailure = {
-                        "Gagal menyimpan pengeluaran: ${it.message}\n\nPastikan Anda sudah login."
-                    }
-                )
+            // Check if this is a summary/report query first
+            val summaryResponse = handleSummaryQuery(text)
+            val responseText = if (summaryResponse != null) {
+                summaryResponse
             } else {
-                // Generate AI response for unrecognized input
-                generateAIResponse(null, text, totalExpenses)
-                    ?: "Maaf, saya tidak bisa mengenali pengeluaran dari pesan Anda. Coba ketik dengan format:\n\n<deskripsi> <nominal>\n\nContoh: beli nasi goreng 15000"
+                // Try AI parsing first, fallback to rule-based parsing
+                val expense = parseExpenseWithAI(text) ?: parseExpenseRuleBased(text)
+                val totalExpenses = _expenses.value.sumOf { it.amount }
+
+                if (expense != null) {
+                    // Save to Firestore
+                    val result = expenseRepository.createExpense(expense)
+                    result.onSuccess { savedExpense ->
+                        _expenses.value = _expenses.value + savedExpense
+                    }
+
+                    result.fold(
+                        onSuccess = {
+                            // Try to generate AI response, fallback to simple response
+                            generateAIResponse(expense, text, totalExpenses + expense.amount)
+                                ?: generateSuccessResponse(expense)
+                        },
+                        onFailure = {
+                            "Gagal menyimpan pengeluaran: ${it.message}\n\nPastikan Anda sudah login."
+                        }
+                    )
+                } else {
+                    // Generate AI response for unrecognized input
+                    generateAIResponse(null, text, totalExpenses)
+                        ?: "Maaf, saya tidak bisa mengenali pengeluaran dari pesan Anda. Coba ketik dengan format:\n\n<deskripsi> <nominal>\n\nContoh: beli nasi goreng 15000"
+                }
             }
 
             val aiMessage = Message(
@@ -231,11 +237,97 @@ class ChatViewModel(
         val formattedAmount = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
             .format(expense.amount)
 
-        return "Pengeluaran berhasil dicatat!\n\n" +
-                "Kategori: ${expense.category}\n" +
-                "Nominal: $formattedAmount\n" +
-                "Catatan: ${expense.note}\n\n" +
+        val insights = getExpenseInsights(expense.category, expense.amount)
+
+        return "Pengeluaran untuk ${expense.note} sebesar $formattedAmount sudah berhasil dicatat dalam kategori ${expense.category}!\n\n" +
+                "$insights\n\n" +
                 "Total pengeluaran hari ini: ${formatTotalExpenses()}"
+    }
+
+    private fun getExpenseInsights(category: String, amount: Double): String {
+        return when (category) {
+            "Makanan & Minuman" -> {
+                if (amount > 50000) {
+                    "Pengeluaran makanan cukup besar hari ini. Coba masak di rumah lebih sering untuk menghemat!"
+                } else {
+                    "Jangan lupa tetap memperhatikan asupan gizi seimbang selain budget!"
+                }
+            }
+            "Transportasi" -> {
+                if (amount > 100000) {
+                    "Pengeluaran transport tinggi nih. Pertimbangkan transportasi umum atau carpooling untuk hemat biaya."
+                } else {
+                    "Transportasi adalah kebutuhan penting. Jaga keselamatan di jalan ya!"
+                }
+            }
+            "Belanja" -> {
+                "Belanja pintar dengan membandingkan harga dan beli sesuai kebutuhan ya!"
+            }
+            "Hiburan" -> {
+                "Hiburan penting untuk kesehatan mental. Yang penting tetap dalam batas budget yang wajar!"
+            }
+            "Tagihan" -> {
+                "Bagus! Bayar tagihan tepat waktu membantu menjaga credit score yang baik."
+            }
+            "Kesehatan" -> {
+                "Investasi untuk kesehatan adalah yang terbaik! Jangan pernah skip pengeluaran untuk kesehatan."
+            }
+            "Pendidikan" -> {
+                "Investasi terbaik adalah investasi untuk diri sendiri. Terus belajar dan berkembang!"
+            }
+            else -> {
+                "Semangat mengelola keuangan! Jangan lupa tetap memperhatikan pengeluaran harian ya."
+            }
+        }
+    }
+
+    private fun handleSummaryQuery(text: String): String? {
+        val lowerText = text.lowercase()
+
+        // Check if user is asking for total expenses
+        val totalQueries = listOf("total", "berapa", "jumlah", "laporan", "report", "summary", "ringkasan")
+        val timeQueries = listOf("hari ini", "today", "bulan ini", "month", "minggu ini", "week")
+
+        val isAskingTotal = totalQueries.any { lowerText.contains(it) }
+        val isAskingTime = timeQueries.any { lowerText.contains(it) }
+
+        if (isAskingTotal && (isAskingTime || lowerText.contains("pengeluaran"))) {
+            return generateExpenseSummary(lowerText)
+        }
+
+        return null
+    }
+
+    private fun generateExpenseSummary(query: String): String {
+        val expenses = _expenses.value
+        val totalExpenses = expenses.sumOf { it.amount }
+        val formattedTotal = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(totalExpenses)
+
+        if (expenses.isEmpty()) {
+            return "Belum ada catatan pengeluaran. Mulai catat pengeluaran Anda dengan format:\n\n<deskripsi> <nominal>\n\nContoh: beli nasi goreng 15000"
+        }
+
+        // Get category breakdown
+        val categoryBreakdown = expenses.groupBy { it.category }
+            .mapValues { it.value.sumOf { expense -> expense.amount } }
+            .toList()
+            .sortedByDescending { it.second }
+            .take(3)
+
+        val breakdownText = categoryBreakdown.joinToString("\n") { (category, amount) ->
+            "• $category: ${NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(amount)}"
+        }
+
+        val topCategory = categoryBreakdown.firstOrNull()?.first ?: ""
+        val insight = if (topCategory.isNotEmpty()) {
+            getExpenseInsights(topCategory, categoryBreakdown.first().second)
+        } else ""
+
+        return "📊 Ringkasan Pengeluaran\n\n" +
+                "Total: $formattedTotal\n" +
+                "Jumlah transaksi: ${expenses.size}\n\n" +
+                "Kategori Teratas:\n$breakdownText\n\n" +
+                "💡 Insight: $insight"
     }
 
     private fun formatTotalExpenses(): String {

@@ -76,7 +76,7 @@ class MLKitOCRService(
                 onSuccess = { aiExpenseResult ->
                     if (aiExpenseResult != null) {
                         val parsedReceipt = ParsedReceipt(
-                            merchantName = extractMerchantName(text),
+                            merchantName = aiExpenseResult.expense.note.ifEmpty { extractMerchantName(text) },
                             totalAmount = aiExpenseResult.expense.amount,
                             date = extractDate(text),
                             category = aiExpenseResult.expense.category,
@@ -108,9 +108,34 @@ class MLKitOCRService(
     }
 
     private fun extractMerchantName(text: String): String {
-        // Simple merchant name extraction from first few lines
         val lines = text.split("\n").filter { it.trim().isNotEmpty() }
-        return lines.firstOrNull()?.trim()?.take(50) ?: "Unknown Merchant"
+
+        // Skip lines that look like system/header info
+        val filteredLines = lines.filter { line ->
+            val cleanLine = line.trim().uppercase()
+            // Skip lines that contain common receipt header patterns
+            !cleanLine.matches(Regex("""^\d+\s*POS\d*$""")) && // POS system info like "1 POS1"
+            !cleanLine.matches(Regex("""^CHECK\s*NO\s*:.*""")) && // Check number
+            !cleanLine.matches(Regex("""^\d{4,}\s*.*""")) && // Long numbers
+            !cleanLine.contains("WWW.") && // Website URLs
+            !cleanLine.contains("HTTP") && // URLs
+            !cleanLine.matches(Regex("""^\(\d+\)$""")) && // Phone area codes in parentheses
+            !cleanLine.matches(Regex("""^JL\..*""")) && // Indonesian street addresses starting with "JL."
+            cleanLine.length >= 3 && // Must be at least 3 characters
+            cleanLine.length <= 50 // Not too long
+        }
+
+        // Find the most likely merchant name (usually contains letters and possibly some symbols)
+        val merchantCandidate = filteredLines.find { line ->
+            val cleanLine = line.trim()
+            // Look for lines that contain mostly letters and common business symbols
+            cleanLine.matches(Regex(""".*[A-Za-z]{2,}.*""")) && // Contains at least 2 consecutive letters
+            !cleanLine.matches(Regex("""^\d+\s.*""")) // Doesn't start with numbers
+        }
+
+        return merchantCandidate?.trim()?.take(50) ?:
+               filteredLines.firstOrNull()?.trim()?.take(50) ?:
+               "Toko"
     }
 
     private fun extractDate(text: String): String {

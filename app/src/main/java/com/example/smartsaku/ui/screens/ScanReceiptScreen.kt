@@ -171,6 +171,25 @@ private fun CameraPreview(
         }
     }
 
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            scope.launch {
+                try {
+                    val bitmap = cameraCapture.loadBitmapFromUri(it)
+                    if (bitmap != null) {
+                        onImageCaptured(bitmap)
+                    } else {
+                        println("Failed to load bitmap from gallery URI")
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+    }
+
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -187,10 +206,33 @@ private fun CameraPreview(
     }
 
     Box(
-        modifier = modifier.background(Color.Black),
-        contentAlignment = Alignment.Center
+        modifier = modifier.background(Color.Black)
     ) {
+        // Gallery upload button in top right corner
+        IconButton(
+            onClick = {
+                galleryLauncher.launch("image/*")
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(16.dp)
+                .background(
+                    Color.Black.copy(alpha = 0.5f),
+                    shape = androidx.compose.foundation.shape.CircleShape
+                )
+                .size(48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Image,
+                contentDescription = "Upload from Gallery",
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        // Main camera content
         Column(
+            modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -203,6 +245,14 @@ private fun CameraPreview(
                 color = Color.White
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "atau pilih gambar dari galeri",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.7f)
+            )
+
             Spacer(modifier = Modifier.height(32.dp))
 
             Button(
@@ -213,6 +263,13 @@ private fun CameraPreview(
                     containerColor = colorResource(R.color.primary_blue)
                 )
             ) {
+                Icon(
+                    imageVector = Icons.Default.Camera,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = Color.White
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Ambil Foto",
                     color = Color.White
